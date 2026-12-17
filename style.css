@@ -13,6 +13,7 @@
     --bg-card-hover: rgba(46, 39, 96, 0.78);
     --glass-border: rgba(255, 236, 200, 0.1);
     --glass-border-hover: rgba(var(--primary-rgb), 0.5);
+    --glass-highlight: rgba(255, 248, 232, 0.08);
 
     --text-main: #fbf3e1;
     --text-muted: #bcb2c8;
@@ -74,6 +75,7 @@
     --bg-card-hover: #fff6e4;
     --glass-border: rgba(110, 72, 30, 0.13);
     --glass-border-hover: rgba(var(--primary-rgb), 0.45);
+    --glass-highlight: rgba(255, 255, 255, 0.72);
 
     --text-main: #241b3a;
     --text-muted: #5b4f66;
@@ -700,6 +702,9 @@ html.theme-switching body {
     padding: 6px 16px;
     background: rgba(var(--primary-rgb), 0.12);
     border: 1px solid rgba(var(--primary-rgb), 0.3);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: inset 0 1px 0 var(--glass-highlight);
     border-radius: var(--radius-full);
     font-size: 0.875rem;
     font-weight: 600;
@@ -794,12 +799,14 @@ html.theme-switching body {
     gap: 8px;
     padding: 12px 26px;
     border-radius: var(--radius-md);
+    font-family: inherit;
     font-size: 0.95rem;
     font-weight: 600;
+    line-height: 1.4;
     cursor: pointer;
     transition: all var(--transition-fast);
     text-decoration: none;
-    border: none;
+    border: 1px solid transparent;
 }
 
 .btn-primary {
@@ -901,20 +908,29 @@ html.theme-switching body {
     border-radius: var(--radius-lg);
     padding: 2.5rem;
     margin-bottom: 4rem;
-    box-shadow: var(--card-shadow);
+    box-shadow: var(--card-shadow), inset 0 1px 0 var(--glass-highlight);
     position: relative;
-    overflow: hidden;
     transition: border-color var(--transition-normal);
 }
 
 .featured-card::before {
     content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 6px;
-    height: 100%;
+    inset: 0;
+    border-radius: inherit;
+    padding-left: 6px;
     background: linear-gradient(180deg, var(--sig-1), var(--sig-2), var(--sig-3));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+}
+
+section:has(.calendar-dropdown.is-open),
+.featured-card:has(.calendar-dropdown.is-open) {
+    position: relative;
+    z-index: 30;
 }
 
 .featured-header {
@@ -1012,6 +1028,102 @@ html.theme-switching body {
     gap: 0.75rem;
 }
 
+/* Add-to-Calendar dropdown (floats cleanly below the button) */
+.calendar-dropdown {
+    position: relative;
+    display: inline-flex;
+}
+
+.calendar-caret {
+    width: 0.95em;
+    height: 0.95em;
+    flex-shrink: 0;
+    margin-left: 2px;
+    transition: transform var(--transition-fast);
+}
+
+.calendar-dropdown.is-open .calendar-caret {
+    transform: rotate(180deg);
+}
+
+.calendar-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 40;
+    min-width: 220px;
+    padding: 6px;
+    background: var(--nav-solid);
+    background: color-mix(in srgb, var(--nav-solid) 82%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.25);
+    backdrop-filter: blur(14px) saturate(1.25);
+    border: 1px solid var(--glass-border-hover);
+    border-radius: var(--radius-md);
+    box-shadow: var(--card-shadow), inset 0 1px 0 var(--glass-highlight);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    animation: calendarMenuIn 0.18s var(--ease-out-expo) both;
+}
+
+.calendar-menu[hidden] {
+    display: none;
+}
+
+.featured-footer:has(.countdown-container:not([hidden])) .featured-actions .calendar-menu {
+    left: auto;
+    right: 0;
+}
+
+@keyframes calendarMenuIn {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.calendar-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-main);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.calendar-option i {
+    width: 16px;
+    text-align: center;
+    color: var(--primary-light);
+    transition: color var(--transition-fast);
+}
+
+.calendar-option:hover,
+.calendar-option:focus-visible {
+    background: var(--primary);
+    color: #ffffff;
+    outline: none;
+}
+
+.calendar-option:hover i,
+.calendar-option:focus-visible i {
+    color: #ffffff;
+}
+
 .featured-footer {
     display: flex;
     justify-content: space-between;
@@ -1085,6 +1197,9 @@ html.theme-switching body {
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-lg);
     padding: 3rem;
+    -webkit-backdrop-filter: blur(12px) saturate(1.15);
+    backdrop-filter: blur(12px) saturate(1.15);
+    box-shadow: var(--card-shadow), inset 0 1px 0 var(--glass-highlight);
 }
 
 .about-grid {
@@ -2041,6 +2156,9 @@ html.lite .talk-carousel-arrow {
     border-radius: 50%;
     border: 1px solid var(--glass-border);
     background: var(--bg-card);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: inset 0 1px 0 var(--glass-highlight);
     color: var(--text-main);
     font-size: 0.9rem;
     cursor: pointer;
@@ -2564,6 +2682,11 @@ span.resource-btn {
     cursor: default;
 }
 
+button.resource-btn {
+    font-family: inherit;
+    cursor: pointer;
+}
+
 /* "Show less" button closing an expanded talk card from the bottom */
 .drawer-collapse {
     display: flex;
@@ -2798,6 +2921,9 @@ span.resource-btn:hover {
     display: flex;
     flex-direction: column;
     align-items: center;
+    -webkit-backdrop-filter: blur(10px) saturate(1.12);
+    backdrop-filter: blur(10px) saturate(1.12);
+    box-shadow: inset 0 1px 0 var(--glass-highlight);
     transition: all var(--transition-normal);
     position: relative;
     overflow: hidden;
@@ -3063,18 +3189,21 @@ span.resource-btn:hover {
 }
 
 .footer-connect a::after {
-    content: '\f08e';
-    font-family: 'Font Awesome 6 Free';
-    font-weight: 900;
-    font-size: 0.65rem;
+    content: '';
+    width: 0.9em;
+    height: 0.9em;
+    flex-shrink: 0;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 9.5v2.75A1.75 1.75 0 0 1 10.25 14H3.75A1.75 1.75 0 0 1 2 12.25V5.75A1.75 1.75 0 0 1 3.75 4H6.5'/%3E%3Cpath d='M9.5 2H14v4.5M14 2 7.5 8.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 9.5v2.75A1.75 1.75 0 0 1 10.25 14H3.75A1.75 1.75 0 0 1 2 12.25V5.75A1.75 1.75 0 0 1 3.75 4H6.5'/%3E%3Cpath d='M9.5 2H14v4.5M14 2 7.5 8.5'/%3E%3C/svg%3E") center / contain no-repeat;
     opacity: 0;
-    transform: translateX(-4px);
+    transform: translate(-3px, 2px);
     transition: opacity var(--transition-fast), transform 0.3s var(--ease-out-expo);
 }
 
 .footer-connect a:hover::after,
 .footer-connect a:focus-visible::after {
-    opacity: 0.7;
+    opacity: 0.78;
     transform: none;
 }
 
@@ -3729,7 +3858,7 @@ span.resource-btn:hover {
         flex: 0 0 auto;
         width: 100%;
         max-width: 1200px; /* lines up with the photo area */
-        max-height: 120px;
+        max-height: 128px;
         margin-top: 0.6rem;
         transform: translateY(16px);
         transition: max-height 0.4s var(--ease-out-expo), margin 0.4s var(--ease-out-expo), opacity 0.3s ease,
@@ -3743,7 +3872,9 @@ span.resource-btn:hover {
     .lightbox-modal .lightbox-thumbs {
         grid-template-columns: none;
         grid-auto-flow: column;
-        grid-auto-columns: 72px;
+        grid-auto-columns: clamp(60px, 11vw, 96px);
+        grid-auto-rows: max-content;
+        align-items: center;
         overflow-x: auto;
         overflow-y: hidden;
         overscroll-behavior-x: contain;
@@ -3761,14 +3892,14 @@ span.resource-btn:hover {
     }
 }
 
-/* Phones on their side: smaller thumbnails so the photo keeps its height */
-@media (max-width: 1023.98px) and (max-height: 520px) and (orientation: landscape) {
+/* Short narrow/landscape screens: scale strip thumbnails with height so the photo keeps room */
+@media (max-width: 1023.98px) and (max-height: 600px) {
     .lightbox-modal.has-series .lightbox-sidebar {
         margin-top: 0.4rem;
     }
 
     .lightbox-modal .lightbox-thumbs {
-        grid-auto-columns: 56px;
+        grid-auto-columns: clamp(50px, 10vh, 70px);
         padding: 0.4rem;
         gap: 0.4rem;
     }
@@ -3784,10 +3915,11 @@ span.resource-btn:hover {
 
 @media (min-width: 1024px) {
     .lightbox-modal.has-series .lightbox-sidebar {
-        /* ~225px on a 1024px tablet in landscape, up to 300px on large screens */
-        flex: 0 0 clamp(220px, 22vw, 300px);
-        width: clamp(220px, 22vw, 300px);
+        /* Scales smoothly from 210px on compact windows up to 320px on large displays */
+        flex: 0 0 clamp(210px, 22vw, 320px);
+        width: clamp(210px, 22vw, 320px);
         height: 100%;
+        min-height: 0;
         margin-left: 1rem;
         transform: translateX(24px);
         transition: flex-basis 0.4s var(--ease-out-expo), width 0.4s var(--ease-out-expo),
@@ -3803,6 +3935,24 @@ span.resource-btn:hover {
         opacity: 0;
         border-color: transparent;
         pointer-events: none;
+    }
+}
+
+/* Short wide windows: keep sidebar compact so thumbnails and main photo stay balanced */
+@media (min-width: 1024px) and (max-height: 620px) {
+    .lightbox-modal.has-series .lightbox-sidebar {
+        flex-basis: clamp(180px, 18vw, 240px);
+        width: clamp(180px, 18vw, 240px);
+    }
+
+    .lightbox-modal .lightbox-sidebar-head {
+        padding: 0.65rem 0.75rem 0.5rem;
+        font-size: 0.85rem;
+    }
+
+    .lightbox-modal .lightbox-thumbs {
+        padding: 0.5rem;
+        gap: 0.45rem;
     }
 }
 
@@ -3840,6 +3990,10 @@ span.resource-btn:hover {
 
 .lightbox-thumb {
     position: relative;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
     aspect-ratio: 4 / 3;
     padding: 0;
     border: 2px solid transparent;
@@ -3852,6 +4006,8 @@ span.resource-btn:hover {
 }
 
 .lightbox-thumb img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -4243,8 +4399,19 @@ span.resource-btn:hover {
         margin-top: 1rem;
     }
 
-    .featured-actions .btn {
+    .featured-actions .btn,
+    .featured-actions .calendar-dropdown,
+    .featured-actions .calendar-trigger,
+    .resource-links .calendar-dropdown {
         flex: 1 1 100%;
+        width: 100%;
+    }
+
+    .calendar-menu,
+    .featured-actions .calendar-menu {
+        left: 0;
+        right: 0;
+        min-width: 0;
     }
 
     .countdown-container {
@@ -4705,9 +4872,10 @@ body.search-open {
     display: flex;
     flex-direction: column;
     background: var(--nav-solid);
+    background: color-mix(in srgb, var(--nav-solid) 88%, transparent);
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-lg);
-    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6), 0 0 0 1px color-mix(in srgb, var(--primary) 12%, transparent);
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6), 0 0 0 1px color-mix(in srgb, var(--primary) 12%, transparent), inset 0 1px 0 var(--glass-highlight);
     overflow: hidden;
     transform: translateY(-16px) scale(0.97);
     transition: transform 0.45s var(--ease-out-expo);
@@ -5957,12 +6125,19 @@ html.lite .site-header,
 html.lite .search-modal,
 html.lite .lightbox-modal,
 html.lite .nav-backdrop,
-html.lite .gallery-corner-tag {
+html.lite .gallery-corner-tag,
+html.lite .calendar-menu,
+html.lite .hero-badge,
+html.lite .about-card,
+html.lite .talk-carousel-btn,
+html.lite .member-card {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
 
-html.lite .site-header {
+html.lite .site-header,
+html.lite .calendar-menu,
+html.lite .search-panel {
     background: var(--nav-solid);
 }
 
@@ -5987,9 +6162,11 @@ html.lite .gallery-placeholder {
     animation: none;
 }
 
-/* Browsers without backdrop blur would show page text through the translucent header */
+/* Browsers without backdrop blur would show page text through translucent surfaces */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .site-header {
+    .site-header,
+    .calendar-menu,
+    .search-panel {
         background: var(--nav-solid);
     }
 }

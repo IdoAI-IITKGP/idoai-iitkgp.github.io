@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initSearchAndFilter();
     initLightbox();
     initCountdown();
+    initCalendarButtons();
     initCounterAnimation();
     initScrollEffects();
     initRevealOnScroll();
@@ -1084,6 +1085,147 @@ function initCountdown() {
 
     timerId = setInterval(updateTimer, 1000);
     updateTimer();
+}
+
+/* ==========================================================================
+   6b. Add-to-Calendar Menu for Upcoming Talk (Google Calendar + .ics)
+   ========================================================================== */
+function initCalendarButtons() {
+    const dropdowns = [...document.querySelectorAll('.calendar-dropdown')];
+    if (!dropdowns.length) return;
+
+    const toCalUtc = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const escapeIcs = (text) => (text || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/\r?\n/g, '\\n')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,');
+
+    // RFC 5545 folds long lines with CRLF + single space
+    const foldIcsLine = (line) => {
+        const chars = [...line];
+        const out = [];
+        for (let i = 0; i < chars.length; i += 64) {
+            out.push((i ? ' ' : '') + chars.slice(i, i + 64).join(''));
+        }
+        return out.join('\r\n');
+    };
+
+    const closeAll = (except = null) => {
+        dropdowns.forEach(dd => {
+            if (dd === except) return;
+            dd.classList.remove('is-open');
+            dd.querySelector('.calendar-trigger')?.setAttribute('aria-expanded', 'false');
+            const menu = dd.querySelector('.calendar-menu');
+            if (menu) menu.hidden = true;
+        });
+    };
+
+    dropdowns.forEach(dd => {
+        const trigger = dd.querySelector('.calendar-trigger');
+        const menu = dd.querySelector('.calendar-menu');
+        const googleLink = dd.querySelector('[data-cal-provider="google"]');
+        const icsBtn = dd.querySelector('[data-cal-provider="ics"]');
+        if (!trigger || !menu) return;
+
+        const title = dd.dataset.calTitle || 'IdoAI Talk';
+        const startIso = dd.dataset.calStart;
+        const endIso = dd.dataset.calEnd || startIso;
+        const location = dd.dataset.calLocation || '';
+        const speaker = dd.dataset.calSpeaker || '';
+        const url = dd.dataset.calUrl || 'https://idoai-iitkgp.github.io/events.html#next-talk';
+
+        const card = dd.closest('.featured-card');
+        const abstractParas = card
+            ? [...card.querySelectorAll('.abstract-box p')].map(p => cleanText(p)).filter(Boolean)
+            : [];
+        const detailsParts = [];
+        if (speaker) detailsParts.push(`Speaker: ${speaker}`);
+        if (abstractParas.length) detailsParts.push(abstractParas.join('\n\n'));
+        detailsParts.push(`More details: ${url}`);
+        const details = detailsParts.join('\n\n');
+
+        const startDate = new Date(startIso);
+        const endDate = new Date(endIso);
+        if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) return;
+
+        const startUtc = toCalUtc(startIso);
+        const endUtc = toCalUtc(endIso);
+
+        if (googleLink) {
+            const gcal = new URL('https://calendar.google.com/calendar/render');
+            gcal.searchParams.set('action', 'TEMPLATE');
+            gcal.searchParams.set('text', title);
+            gcal.searchParams.set('dates', `${startUtc}/${endUtc}`);
+            gcal.searchParams.set('ctz', 'Asia/Kolkata');
+            if (location) gcal.searchParams.set('location', location);
+            gcal.searchParams.set('details', details);
+            googleLink.href = gcal.toString();
+            googleLink.addEventListener('click', () => closeAll());
+        }
+
+        if (icsBtn) {
+            icsBtn.addEventListener('click', () => {
+                const stampUtc = toCalUtc(new Date().toISOString());
+                const dateSlug = startIso.slice(0, 10);
+                const lines = [
+                    'BEGIN:VCALENDAR',
+                    'VERSION:2.0',
+                    'PRODID:-//IdoAI IIT Kharagpur//Talk Series//EN',
+                    'CALSCALE:GREGORIAN',
+                    'METHOD:PUBLISH',
+                    'BEGIN:VEVENT',
+                    `UID:idoai-${dateSlug}-${slugify(title).slice(0, 24)}@idoai-iitkgp.github.io`,
+                    `DTSTAMP:${stampUtc}`,
+                    `DTSTART:${startUtc}`,
+                    `DTEND:${endUtc}`,
+                    `SUMMARY:${escapeIcs(title)}`,
+                    `LOCATION:${escapeIcs(location)}`,
+                    `DESCRIPTION:${escapeIcs(details)}`,
+                    `URL:${escapeIcs(url)}`,
+                    'BEGIN:VALARM',
+                    'ACTION:DISPLAY',
+                    `DESCRIPTION:${escapeIcs(`Reminder: ${title}`)}`,
+                    'TRIGGER:-PT15M',
+                    'END:VALARM',
+                    'END:VEVENT',
+                    'END:VCALENDAR'
+                ].map(foldIcsLine);
+
+                const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = `idoai-talk-${dateSlug}.ics`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+                closeAll();
+            });
+        }
+
+        trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const opening = menu.hidden;
+            closeAll(opening ? dd : null);
+            menu.hidden = !opening;
+            dd.classList.toggle('is-open', opening);
+            trigger.setAttribute('aria-expanded', String(opening));
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.calendar-dropdown')) closeAll();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const open = dropdowns.find(dd => dd.classList.contains('is-open'));
+        if (!open) return;
+        closeAll();
+        open.querySelector('.calendar-trigger')?.focus();
+    });
 }
 
 /* ==========================================================================
