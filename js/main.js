@@ -1187,21 +1187,20 @@ function initRevealOnScroll() {
     ];
     const targets = document.querySelectorAll(selectors.join(','));
 
-    // Stagger siblings in the same list/grid (capped so long lists don't lag).
     // Anything already on screen stays as painted: hiding it to fade it back in would flicker.
     const fold = window.innerHeight;
     targets.forEach(el => {
         if (el.getBoundingClientRect().top < fold) return;
-        const siblings = Array.from(el.parentElement.children).filter(c => c.matches(selectors.join(',')));
-        const index = siblings.indexOf(el);
-        el.style.setProperty('--reveal-delay', `${Math.min(index, 5) * 0.08}s`);
         el.classList.add('reveal');
     });
 
     const observer = new IntersectionObserver((entries) => {
+        // Stagger only items entering together in the same scroll frame so lower list items never stall
+        let batchIdx = 0;
         entries.forEach(entry => {
             if (!entry.isIntersecting) return;
             const el = entry.target;
+            el.style.setProperty('--reveal-delay', `${Math.min(batchIdx++, 4) * 0.05}s`);
             el.classList.add('is-visible');
             const cleanup = (e) => {
                 if (e.target !== el) return; // ignore bubbled child animations
@@ -1212,7 +1211,7 @@ function initRevealOnScroll() {
             el.addEventListener('animationend', cleanup);
             observer.unobserve(el);
         });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
 
     targets.forEach(el => { if (el.classList.contains('reveal')) observer.observe(el); });
 }
@@ -2276,7 +2275,7 @@ function initTalkCarousel() {
         track.style.transform = ''; // eases back in step with the slides
         // A short, quick flick counts as well as a long drag
         const flick = Math.abs(dx) > 30 && performance.now() - t < 300;
-        if (e.type === 'pointerup' && (Math.abs(dx) > viewport.offsetWidth * 0.15 || flick)) {
+        if (e.type === 'pointerup' && (Math.abs(dx) > track.offsetWidth * 0.15 || flick)) {
             goTo(current + (dx < 0 ? 1 : -1));
         }
         hold('drag', false);
