@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initCounterAnimation();
     initScrollEffects();
     initRevealOnScroll();
+    initHeroNetwork();
     initTalkCarousel();
     assignSearchAnchors(document);
     initSiteSearch();
@@ -156,6 +157,68 @@ function initMobileNav() {
         clearTimeout(timer);
         timer = setTimeout(() => root.classList.remove('layout-swap'), 400);
     });
+})();
+
+/* Desktop header pill glide fallback: when a browser or navigation skips cross-document
+   View Transitions (e.g. non-VT browsers, file://, or slow loads), smoothly glide .nav-indicator
+   from the previous tab's exact position to the new active tab. */
+(function initDesktopNavPillTransition() {
+    const navMenu = document.getElementById('nav-menu');
+    if (!navMenu) return;
+
+    function saveFromRect() {
+        if (prefersReducedMotion || isLiteMode || window.innerWidth < 769) return;
+        const indicator = navMenu.querySelector('.nav-indicator');
+        if (!indicator) return;
+        const rect = indicator.getBoundingClientRect();
+        if (!rect.width) return;
+        try {
+            sessionStorage.setItem('nav-from-rect', JSON.stringify({
+                left: rect.left,
+                width: rect.width
+            }));
+        } catch (err) { /* storage blocked */ }
+    }
+
+    window.addEventListener('pagehide', saveFromRect);
+
+    function runFallback() {
+        let from = null;
+        try {
+            const raw = sessionStorage.getItem('nav-from-rect');
+            sessionStorage.removeItem('nav-from-rect');
+            if (raw) from = JSON.parse(raw);
+        } catch (err) { /* storage blocked */ }
+        if (!from || prefersReducedMotion || isLiteMode || window.innerWidth < 769) return;
+
+        const indicator = navMenu.querySelector('.nav-indicator');
+        if (!indicator || typeof indicator.animate !== 'function') return;
+        const to = indicator.getBoundingClientRect();
+        if (!to.width) return;
+
+        const dx = from.left - to.left;
+        if (Math.abs(dx) < 1 && Math.abs(from.width - to.width) < 1) return;
+
+        indicator.animate([
+            { transform: `translateX(${dx}px)`, width: `${from.width}px` },
+            { transform: 'translateX(0)', width: `${to.width}px` }
+        ], {
+            duration: 480,
+            easing: 'cubic-bezier(0.22, 1.12, 0.36, 1)'
+        });
+    }
+
+    if ('onpagereveal' in window) {
+        window.addEventListener('pagereveal', (e) => {
+            if (e.viewTransition) {
+                try { sessionStorage.removeItem('nav-from-rect'); } catch (err) { /* storage blocked */ }
+                return;
+            }
+            runFallback();
+        }, { once: true });
+    } else {
+        runFallback();
+    }
 })();
 
 /* Phone bottom bar, WhatsApp-style tab switch: the tab being left is remembered on tap, and the
@@ -317,23 +380,160 @@ function initSearchAndFilter() {
         if (bar && !bar.querySelector('.search-input')) bar.style.display = 'none';
     }
 
-    // Same matching as the site search (word families, related terms, typos), built from each card's text
-    const toEntry = item => prepareSearchEntry({
-        title: cleanText(item.querySelector('.event-topic')) || item.dataset.title || '',
-        speaker: cleanText(item.querySelector('.event-speaker')) || item.dataset.speaker || '',
-        meta: cleanText(item.querySelector('.event-date-badge')) || item.dataset.date || '',
-        tags: `${item.dataset.category || ''} ${item.dataset.keywords || ''}`,
-        body: cleanText(item.querySelector('.drawer-abstract')) || item.dataset.venue || '',
-        resources: [...item.querySelectorAll('.resource-links > a, .resource-links > span')].map(el => ({ label: cleanText(el) }))
-    });
-    const searchable = searchInput ? [...filterableItems].map(toEntry) : [];
-    // Talks outside the filtered list (Past Talks 2026, Inaugural 2025) stay put, but matches are linked above the results
-    const otherTalks = searchInput
-        ? [...document.querySelectorAll('.event-card:not(.filterable-item)')].map(card => ({ card, entry: toEntry(card) }))
+    const MONTHS = {
+        jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4,
+        may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8,
+        sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12
+    };
+    const FULL_MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'];
+    const daysInMonth = (y, m) => new Date(y, m, 0).getDate();
+    const toYmd = (y, m, d) => y * 10000 + m * 100 + d;
+
+    // Parses natural date expressions like "2025 nov", "nov 2025", "17 dec 2026", "2025-11", "2025"
+    function parseDateSpec(raw) {
+        const s = raw.trim().toLowerCase();
+        let m;
+        if ((m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/))) {
+            const [y, mo, d] = [+m[1], +m[2], +m[3]];
+            const ymd = toYmd(y, mo, d);
+            return { start: ymd, end: ymd };
+        }
+        if ((m = s.match(/^(\d{4})[-/](\d{1,2})$/))) {
+            const [y, mo] = [+m[1], +m[2]];
+            return { start: toYmd(y, mo, 1), end: toYmd(y, mo, daysInMonth(y, mo)) };
+        }
+        if ((m = s.match(/^(\d{1,2})[-/](\d{4})$/))) {
+            const [mo, y] = [+m[1], +m[2]];
+            return { start: toYmd(y, mo, 1), end: toYmd(y, mo, daysInMonth(y, mo)) };
+        }
+        if ((m = s.match(/^(\d{1,2})\s+([a-z]+),?\s+(\d{4})$/)) && MONTHS[m[2]]) {
+            const ymd = toYmd(+m[3], MONTHS[m[2]], +m[1]);
+            return { start: ymd, end: ymd };
+        }
+        if ((m = s.match(/^([a-z]+)\s+(\d{1,2}),?\s+(\d{4})$/)) && MONTHS[m[1]]) {
+            const ymd = toYmd(+m[3], MONTHS[m[1]], +m[2]);
+            return { start: ymd, end: ymd };
+        }
+        if ((m = s.match(/^([a-z]+)\s+(\d{4})$/)) && MONTHS[m[1]]) {
+            const [mo, y] = [MONTHS[m[1]], +m[2]];
+            return { start: toYmd(y, mo, 1), end: toYmd(y, mo, daysInMonth(y, mo)) };
+        }
+        if ((m = s.match(/^(\d{4})\s+([a-z]+)$/)) && MONTHS[m[2]]) {
+            const [y, mo] = [+m[1], MONTHS[m[2]]];
+            return { start: toYmd(y, mo, 1), end: toYmd(y, mo, daysInMonth(y, mo)) };
+        }
+        if ((m = s.match(/^(\d{4})$/))) {
+            const y = +m[1];
+            return { start: toYmd(y, 1, 1), end: toYmd(y, 12, 31) };
+        }
+        return null;
+    }
+
+    // Extracts comparison clauses ("before 2025 nov", "after jul 2025", "between jan 2025 and oct 2026")
+    function extractDateFilters(rawQuery) {
+        const predicates = [];
+        const mon = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+        const dateExpr = `(?:\\d{4}[-/]\\d{1,2}(?:[-/]\\d{1,2})?|\\d{1,2}[-/]\\d{4}|\\d{1,2}\\s+${mon},?\\s+\\d{4}|${mon}\\s+\\d{1,2},?\\s+\\d{4}|${mon}\\s+\\d{4}|\\d{4}\\s+${mon}|\\d{4})`;
+        let remaining = rawQuery;
+
+        const betweenRe = new RegExp(`\\bbetween\\s+(${dateExpr})\\s+(?:and|to|-)\\s+(${dateExpr})\\b`, 'gi');
+        remaining = remaining.replace(betweenRe, (full, d1, d2) => {
+            const a = parseDateSpec(d1);
+            const b = parseDateSpec(d2);
+            if (!a || !b) return full;
+            const min = Math.min(a.start, b.start);
+            const max = Math.max(a.end, b.end);
+            predicates.push(ymd => ymd > 0 && ymd >= min && ymd <= max);
+            return ' ';
+        });
+
+        const cmpRe = new RegExp(`(?:\\b(before|prior\\s+to|earlier\\s+than|until|till|upto|up\\s+to|after|since|from|later\\s+than)\\b|(<=|>=|<|>))\\s*(${dateExpr})\\b`, 'gi');
+        remaining = remaining.replace(cmpRe, (full, wordOp, symOp, dStr) => {
+            const spec = parseDateSpec(dStr);
+            if (!spec) return full;
+            const op = (wordOp || symOp).toLowerCase().replace(/\s+/g, ' ');
+            if (op === 'before' || op === 'prior to' || op === 'earlier than' || op === '<') {
+                predicates.push(ymd => ymd > 0 && ymd < spec.start);
+            } else if (op === 'until' || op === 'till' || op === 'upto' || op === 'up to' || op === '<=') {
+                predicates.push(ymd => ymd > 0 && ymd <= spec.end);
+            } else if (op === 'after' || op === 'later than' || op === '>') {
+                predicates.push(ymd => ymd > 0 && ymd > spec.end);
+            } else {
+                predicates.push(ymd => ymd > 0 && ymd >= spec.start);
+            }
+            return ' ';
+        });
+
+        return { predicates, textQuery: remaining };
+    }
+
+    function extractItemYmd(item) {
+        const calStart = item.querySelector('.calendar-dropdown')?.dataset.calStart;
+        if (calStart) {
+            const m = calStart.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (m) return toYmd(+m[1], +m[2], +m[3]);
+        }
+        const dateText = `${cleanText(item.querySelector('.event-date-badge') || item.querySelector('.fa-calendar')?.parentElement)} ${item.dataset.date || ''}`;
+        const m = dateText.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+        if (m && MONTHS[m[2].toLowerCase()]) {
+            return toYmd(+m[3], MONTHS[m[2].toLowerCase()], +m[1]);
+        }
+        return 0;
+    }
+
+    // Add full month names and compact time forms ("3:00 PM" -> "3pm") so natural date/time searches match
+    function enrichDateAndTime(text) {
+        const extras = [];
+        const monRe = /\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\s+(\d{4})\b/gi;
+        let m;
+        while ((m = monRe.exec(text))) {
+            const mo = MONTHS[m[2].toLowerCase()];
+            if (mo) extras.push(FULL_MONTHS[mo]);
+        }
+        const timeRe = /\b(\d{1,2})(?::00)?\s*(am|pm)\b/gi;
+        while ((m = timeRe.exec(text))) {
+            extras.push(`${m[1]}${m[2].toLowerCase()}`);
+        }
+        return `${text} ${extras.join(' ')}`.trim();
+    }
+
+    // Collect all event items on the Events page (Upcoming Talk + 2026 + 2025 + 2024 archive)
+    const eventItems = searchInput
+        ? [...document.querySelectorAll('main .featured-card, main .event-card')]
+        : [];
+    const pageSections = searchInput
+        ? [...document.querySelectorAll('main > section')].filter(sec => sec.querySelector('.featured-card, .event-card'))
         : [];
 
+    const toEventRecord = (item) => {
+        const isFeatured = item.classList.contains('featured-card');
+        const dateMeta = isFeatured
+            ? cleanText(item.querySelector('.fa-calendar')?.parentElement)
+            : `${cleanText(item.querySelector('.event-date-badge'))} ${item.dataset.date || ''}`.trim();
+        const resources = [...item.querySelectorAll('.resource-links > a, .resource-links > span')].map(el => ({ label: cleanText(el) }));
+        const rawMeta = `${dateMeta} ${resources.map(r => r.label).join(' ')}`;
+        const entry = prepareSearchEntry({
+            title: cleanText(item.querySelector(isFeatured ? '.featured-title' : '.event-topic')) || item.dataset.title || '',
+            speaker: cleanText(item.querySelector(isFeatured ? '.presenter-name' : '.event-speaker')).replace(/^Speaker:\s*/i, '') || item.dataset.speaker || '',
+            meta: enrichDateAndTime(rawMeta),
+            tags: `${item.dataset.category || ''} ${item.dataset.keywords || ''} ${isFeatured ? 'upcoming next talk' : ''}`,
+            body: cleanText(item.querySelector(isFeatured ? '.abstract-box' : '.drawer-abstract')),
+            resources
+        });
+        return {
+            item,
+            isFeatured,
+            isArchive: item.classList.contains('filterable-item'),
+            section: item.closest('section'),
+            ymd: extractItemYmd(item),
+            entry
+        };
+    };
+
+    const eventRecords = eventItems.map(toEventRecord);
+
     let status = null;
-    let elsewhere = null;
     let empty = null;
     let wrapper = null;
     if (searchInput) {
@@ -352,22 +552,13 @@ function initSearchAndFilter() {
         status = document.createElement('p');
         status.className = 'archive-status';
         status.setAttribute('aria-live', 'polite');
-        searchInput.closest('.controls-bar').after(status);
-
-        elsewhere = document.createElement('div');
-        elsewhere.className = 'archive-elsewhere';
-        elsewhere.hidden = true;
-        status.after(elsewhere);
-        elsewhere.addEventListener('click', (e) => {
-            // Re-clicking the talk already in the URL doesn't fire hashchange, so reveal it directly
-            const link = e.target.closest('a[href^="#"]');
-            if (link && link.getAttribute('href') === location.hash) revealHashTarget();
-        });
+        const host = searchInput.closest('.events-search-bar') || searchInput.closest('.controls-bar');
+        host.appendChild(status);
 
         empty = document.createElement('div');
         empty.className = 'archive-empty';
         empty.hidden = true;
-        filterableItems[0]?.parentElement.after(empty);
+        host.appendChild(empty);
     }
 
     /* Wraps matched words in <mark> inside a card, leaving its markup intact */
@@ -377,7 +568,7 @@ function initSearchAndFilter() {
         if (!hits.length) return;
         const pattern = new RegExp(`(${[...hits].sort((a, b) => b.length - a.length)
             .map(h => h.length <= 3 ? `\\b${escapeRegExp(h)}\\b` : escapeRegExp(h)).join('|')})`, 'gi');
-        item.querySelectorAll('.event-topic, .event-speaker a, .drawer-abstract, .resource-links').forEach(root => {
+        item.querySelectorAll('.featured-title, .presenter-name, .presenter-role, .abstract-box p, .event-date-badge, .event-topic, .event-speaker a, .event-speaker .speaker-name, .drawer-abstract, .resource-links > a, .resource-links > span').forEach(root => {
             const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
             const nodes = [];
             while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -391,27 +582,58 @@ function initSearchAndFilter() {
         });
     }
 
-    function filterItems() {
-        const tokens = searchInput ? queryTokens(currentSearchQuery) : [];
-        const rows = [...filterableItems].map((item, i) => {
+    function applyCategoryOnly() {
+        filterableItems.forEach(item => {
             const categories = (item.dataset.category || 'all').toLowerCase().split(/[\s,]+/).filter(Boolean);
-            const inCategory = currentCategory === 'all' || categories.includes(currentCategory.toLowerCase());
-            const found = tokens.map(tok => matchTokenInEntry(searchable[i], tok)).filter(Boolean);
-            return { item, inCategory, matched: found.length, hits: [...new Set(found.flatMap(m => m.hits))] };
+            const show = currentCategory === 'all' || categories.includes(currentCategory.toLowerCase());
+            const wasHidden = item.style.display === 'none';
+            item.style.display = show ? '' : 'none';
+            if (show && wasHidden && !prefersReducedMotion) {
+                item.classList.remove('reveal', 'is-visible', 'filter-in');
+                void item.offsetWidth;
+                item.classList.add('filter-in');
+            }
+        });
+    }
+
+    function filterItems() {
+        if (!searchInput) {
+            applyCategoryOnly();
+            return;
+        }
+
+        const { predicates, textQuery } = extractDateFilters(currentSearchQuery);
+        const tokens = queryTokens(textQuery);
+        const hasQuery = tokens.length > 0 || predicates.length > 0;
+
+        const rows = eventRecords.map(rec => {
+            const categories = (rec.item.dataset.category || 'all').toLowerCase().split(/[\s,]+/).filter(Boolean);
+            const inCategory = !rec.isArchive || currentCategory === 'all' || categories.includes(currentCategory.toLowerCase());
+            const dateOk = predicates.every(fn => fn(rec.ymd));
+            const found = dateOk ? tokens.map(tok => matchTokenInEntry(rec.entry, tok)).filter(Boolean) : [];
+            return {
+                ...rec,
+                inCategory,
+                dateOk,
+                matched: found.length,
+                hits: [...new Set(found.flatMap(m => m.hits))]
+            };
         });
 
-        // Prefer talks containing every word; otherwise show the closest partial matches
-        const inScope = rows.filter(r => r.inCategory);
-        const full = inScope.filter(r => r.matched === tokens.length);
-        const partial = tokens.length > 0 && !full.length && inScope.some(r => r.matched > 0);
-        const showRow = r => r.inCategory && (partial ? r.matched > 0 : r.matched === tokens.length);
+        const eligible = rows.filter(r => r.inCategory && r.dateOk);
+        const full = eligible.filter(r => r.matched === tokens.length);
+        const partial = tokens.length > 0 && !full.length && eligible.some(r => r.matched > 0);
+        const showRow = r => {
+            if (!r.inCategory || !r.dateOk) return false;
+            return partial ? r.matched > 0 : r.matched === tokens.length;
+        };
 
         let shown = 0;
         rows.forEach(r => {
             const show = showRow(r);
             const wasHidden = r.item.style.display === 'none';
             r.item.style.display = show ? '' : 'none';
-            if (searchInput) highlightIn(r.item, show && tokens.length ? r.hits : []);
+            highlightIn(r.item, show && tokens.length ? r.hits : []);
             if (!show) return;
             shown++;
             if (wasHidden && !prefersReducedMotion) {
@@ -423,68 +645,90 @@ function initSearchAndFilter() {
             }
         });
 
+        // When searching, hide sections with zero matching events and hide the summary schedule table
+        pageSections.forEach(sec => {
+            const hasVisible = [...sec.querySelectorAll('.featured-card, .event-card')]
+                .some(el => el.style.display !== 'none');
+            sec.style.display = (!hasQuery || hasVisible) ? '' : 'none';
+            if (hasQuery && hasVisible) {
+                sec.classList.remove('reveal', 'is-visible');
+                sec.querySelectorAll('.reveal').forEach(el => el.classList.remove('reveal', 'is-visible'));
+            }
+            const scheduleCard = sec.querySelector('.schedule-card');
+            if (scheduleCard) scheduleCard.style.display = hasQuery ? 'none' : '';
+            const subHeading = sec.querySelector('.subsection-heading');
+            if (subHeading) subHeading.style.display = hasQuery ? 'none' : '';
+        });
+
         if (!status) return;
 
-        // Matching talks from outside the list: every-word matches, or the closest ones when nothing matches fully
-        const others = otherTalks.map(o => {
-            const found = tokens.map(tok => matchTokenInEntry(o.entry, tok)).filter(Boolean);
-            return {
-                ...o,
-                matched: found.length,
-                score: found.reduce((sum, m) => sum + m.score, 0),
-                hits: [...new Set(found.flatMap(m => m.hits))]
-            };
-        }).filter(o => o.matched);
-        const othersFull = others.filter(o => o.matched === tokens.length);
-        const othersShown = (othersFull.length ? othersFull : full.length ? [] : others)
-            .sort((a, b) => (b.matched - a.matched) || (b.score - a.score));
-        elsewhere.hidden = !othersShown.length;
-        elsewhere.innerHTML = othersShown.length ? `
-            <span class="archive-elsewhere-label"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Also on this page:</span>
-            ${othersShown.map(o => `
-                <a class="archive-elsewhere-link" href="#${o.card.id}">
-                    <span>${highlightMatches(o.entry.title, o.hits)}</span>
-                    ${o.entry.speaker ? `<span class="archive-elsewhere-speaker">${highlightMatches(o.entry.speaker, o.hits)}</span>` : ''}
-                </a>`).join('')}` : '';
-
-        const total = inScope.length;
-        if (!tokens.length) status.textContent = '';
-        else if (partial) status.textContent = `No archive talk has every word. Showing the closest ${shown} of ${total}.`;
-        else status.textContent = `Showing ${shown} of ${total} talk${total === 1 ? '' : 's'}`;
+        const total = eventRecords.length;
+        if (!hasQuery) status.textContent = '';
+        else if (partial) status.textContent = `No event matches every word. Showing the closest ${shown} of ${total}.`;
+        else status.textContent = `Showing ${shown} of ${total} event${total === 1 ? '' : 's'}`;
 
         empty.hidden = shown > 0;
         if (!shown) {
             empty.innerHTML = `
                 <span class="search-empty-icon"><i class="fa-regular fa-face-meh-blank"></i></span>
-                <div>No ${othersShown.length ? 'archive ' : ''}talks match “<strong>${escapeHtml(currentSearchQuery.trim())}</strong>”</div>
-                <p>Try a speaker name or a topic like “graph”, or clear the search.</p>`;
+                <div>No events match “<strong>${escapeHtml(currentSearchQuery.trim())}</strong>”</div>
+                <p>Try a speaker name, topic, time, or date filter like “before 2025 nov”.</p>`;
         }
     }
 
+    const suggestBtns = [...document.querySelectorAll('.events-search-suggestions .search-chip')];
+
     let debounce = null;
-    function onInput() {
+    function syncSuggestions() {
+        const q = (searchInput?.value || '').trim().toLowerCase();
+        suggestBtns.forEach(btn => {
+            const val = (btn.dataset.suggest || btn.textContent).trim().toLowerCase();
+            const on = !!q && q === val;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-pressed', String(on));
+        });
+    }
+
+    function onInput(immediate = false) {
         currentSearchQuery = searchInput.value;
         wrapper.classList.toggle('has-value', !!searchInput.value);
+        syncSuggestions();
+        if (immediate || prefersReducedMotion) {
+            clearTimeout(debounce);
+            wrapper.classList.remove('is-searching');
+            filterItems();
+            return;
+        }
         wrapper.classList.add('is-searching');
         clearTimeout(debounce);
         debounce = setTimeout(() => {
             wrapper.classList.remove('is-searching');
             filterItems();
-        }, prefersReducedMotion ? 0 : 160);
+        }, 160);
     }
 
+    suggestBtns.forEach(btn => {
+        btn.setAttribute('aria-pressed', 'false');
+        btn.addEventListener('click', () => {
+            const val = (btn.dataset.suggest || btn.textContent).trim();
+            searchInput.value = searchInput.value.trim().toLowerCase() === val.toLowerCase() ? '' : val;
+            onInput(true);
+            searchInput.focus();
+        });
+    });
+
     if (searchInput) {
-        searchInput.addEventListener('input', onInput);
+        searchInput.addEventListener('input', () => onInput(false));
         searchInput.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && searchInput.value) {
                 e.stopPropagation();
                 searchInput.value = '';
-                onInput();
+                onInput(true);
             }
         });
     }
 
-    filterableItems.forEach(item => item.addEventListener('animationend', (e) => {
+    (eventItems.length ? eventItems : [...filterableItems]).forEach(item => item.addEventListener('animationend', (e) => {
         if (e.animationName === 'searchItemIn') item.classList.remove('filter-in');
     }));
 
@@ -1394,7 +1638,7 @@ function currentPageName() {
 /* Gives searchable blocks stable ids. Runs on fetched pages and the live page alike, so links match. */
 function assignSearchAnchors(doc) {
     doc.querySelectorAll('.event-card').forEach(card => {
-        const date = cleanText(card.querySelector('.event-date-badge'));
+        const date = card.dataset.date || cleanText(card.querySelector('.event-date-badge'));
         const topic = cleanText(card.querySelector('.event-topic'));
         if (topic && !card.id) card.id = 'talk-' + slugify(`${date} ${topic}`);
     });
@@ -1502,11 +1746,12 @@ function buildEntriesFromDoc(doc, page) {
         }
         doc.querySelectorAll('.event-card').forEach(card => {
             const archived = !!card.closest('#archive-2024');
+            const dateParts = [card.dataset.date, cleanText(card.querySelector('.event-date-badge'))].filter(Boolean);
             add({
                 type: 'talk',
                 title: cleanText(card.querySelector('.event-topic')),
                 speaker: cleanText(card.querySelector('.event-speaker')),
-                meta: cleanText(card.querySelector('.event-date-badge')) + (archived ? ' • PANDA archive' : ''),
+                meta: [...new Set(dateParts)].join(' • ') + (archived ? ' • PANDA archive' : ''),
                 body: cleanText(card.querySelector('.drawer-abstract')).replace(/^(Abstract|Background & Details):\s*/i, ''),
                 tags: `${card.dataset.category || ''} ${card.dataset.keywords || ''}`, // keywords: extra search terms
                 resources: resourcesOf(card, page),
@@ -2246,6 +2491,387 @@ function initSiteSearch() {
             closeSearch();
         }
     });
+}
+
+/* ==========================================================================
+   10b. Home Hero Top-Right Neural Graph Illustration
+   Calm, theme-aware network anchored in the top-right corner of the Home hero.
+   Pauses off-screen and draws a crisp static frame in lite / reduced-motion mode.
+   ========================================================================== */
+function initHeroNetwork() {
+    const canvas = document.querySelector('.hero-network');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const host = canvas.parentElement;
+    if (!ctx || !host) return;
+
+    // Curated node positions (x, y in 0..1), including off-edge anchors (>1 or <0)
+    // so edges extend continuously beyond the top and right edges of the viewport
+    const anchors = [
+        { x: 0.86, y: 0.16, hub: true, accent: 0 },
+        { x: 0.72, y: 0.26, hub: true, accent: 1 },
+        { x: 0.90, y: 0.36, hub: false, accent: 2 },
+        { x: 0.58, y: 0.16, hub: false, accent: 1 },
+        { x: 0.52, y: 0.32, hub: true, accent: 0 },
+        { x: 0.78, y: 0.44, hub: true, accent: 2 },
+        { x: 0.92, y: 0.54, hub: false, accent: 0 },
+        { x: 0.64, y: 0.50, hub: false, accent: 1 },
+        { x: 0.40, y: 0.22, hub: false, accent: 2 },
+        { x: 0.36, y: 0.40, hub: false, accent: 1 },
+        { x: 0.48, y: 0.58, hub: true, accent: 1 },
+        { x: 0.70, y: 0.68, hub: false, accent: 0 },
+        { x: 0.86, y: 0.70, hub: false, accent: 1 },
+        { x: 0.58, y: 0.77, hub: false, accent: 2 },
+        { x: 0.28, y: 0.18, hub: false, accent: 0 },
+        { x: 0.22, y: 0.35, hub: false, accent: 1 },
+        { x: 0.33, y: 0.56, hub: false, accent: 0 },
+        { x: 0.95, y: 0.20, hub: false, accent: 1 },
+        { x: 0.76, y: 0.08, hub: false, accent: 2 },
+        { x: 0.45, y: 0.09, hub: false, accent: 0 },
+        { x: 0.82, y: 0.84, hub: false, accent: 2 },
+        { x: 0.63, y: 0.36, hub: false, accent: 2 },
+        // Off-edge boundary nodes (indices 22..28) extending past top & right edges
+        { x: 1.07, y: 0.08, hub: false, accent: 0 },
+        { x: 1.11, y: 0.28, hub: false, accent: 2 },
+        { x: 1.08, y: 0.48, hub: false, accent: 1 },
+        { x: 1.06, y: 0.66, hub: false, accent: 0 },
+        { x: 0.90, y: -0.06, hub: false, accent: 1 },
+        { x: 0.68, y: -0.07, hub: false, accent: 2 },
+        { x: 0.46, y: -0.05, hub: false, accent: 0 },
+        // Open inward endpoints (indices 29..40): edges fade out into the page without ending at a dot
+        { x: 0.11, y: 0.11, hub: false, accent: 0, fade: true },
+        { x: 0.09, y: 0.25, hub: false, accent: 1, fade: true },
+        { x: 0.04, y: 0.37, hub: false, accent: 1, fade: true },
+        { x: 0.09, y: 0.50, hub: false, accent: 0, fade: true },
+        { x: 0.16, y: 0.66, hub: false, accent: 0, fade: true },
+        { x: 0.27, y: 0.78, hub: false, accent: 1, fade: true },
+        { x: 0.39, y: 0.80, hub: false, accent: 1, fade: true },
+        { x: 0.48, y: 0.95, hub: false, accent: 2, fade: true },
+        { x: 0.62, y: 0.97, hub: false, accent: 2, fade: true },
+        { x: 0.79, y: 1.02, hub: false, accent: 2, fade: true },
+        { x: 0.94, y: 0.99, hub: false, accent: 1, fade: true },
+        { x: 0.25, y: 0.04, hub: false, accent: 0, fade: true }
+    ];
+
+    // Sparse, structured graph edges (first 58 are closed/off-edge; trailing edges fade into open space)
+    const edges = [
+        [0, 1], [0, 2], [0, 17], [0, 18], [0, 22], [0, 26],
+        [1, 3], [1, 4], [1, 5], [1, 21],
+        [2, 5], [2, 6], [2, 17], [2, 23],
+        [3, 4], [3, 8], [3, 18], [3, 19], [3, 27],
+        [4, 7], [4, 8], [4, 9], [4, 21],
+        [5, 6], [5, 7], [5, 11], [5, 12], [5, 21], [5, 24],
+        [6, 12], [6, 24], [6, 25],
+        [7, 10], [7, 11], [7, 21],
+        [8, 9], [8, 14], [8, 19],
+        [9, 10], [9, 15], [9, 16],
+        [10, 11], [10, 13], [10, 16],
+        [11, 12], [11, 13],
+        [12, 20], [12, 25],
+        [13, 20],
+        [14, 15], [14, 19],
+        [15, 16],
+        [17, 22], [17, 23], [17, 26],
+        [18, 26], [18, 27],
+        [19, 27], [19, 28],
+        // Open fading edges trailing inward toward page content
+        [14, 29], [14, 30], [15, 31], [15, 32],
+        [16, 33], [16, 34], [10, 35], [13, 36],
+        [13, 37], [20, 38], [20, 39], [19, 40]
+    ];
+    const pulseEdgeCount = edges.findIndex(([i, j]) => anchors[i].fade || anchors[j].fade);
+
+    const nodes = anchors.map((a, i) => ({
+        ...a,
+        phaseX: i * 1.37,
+        phaseY: i * 2.11,
+        speedX: 0.22 + (i % 5) * 0.045,
+        speedY: 0.18 + (i % 4) * 0.05,
+        ampX: a.hub ? 7 : 11,
+        ampY: a.hub ? 6 : 10,
+        ox: 0,
+        oy: 0
+    }));
+
+    // 4 calm signal pulses gliding along internal edges
+    const pulses = [0, 1, 2, 3].map((k) => ({
+        edgeIdx: (k * 9 + 3) % pulseEdgeCount,
+        t: k * 0.27,
+        speed: 0.19 + k * 0.025,
+        reverse: k % 2 === 1
+    }));
+
+    const hero = canvas.closest('.hero-section');
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0, active: false, strength: 0 };
+    const scrollState = { target: 0, smooth: 0, lastY: window.scrollY, impulse: 0 };
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let rafId = null;
+    let running = false;
+    let visible = true;
+    let simTime = 0;
+    let lastTs = 0;
+
+    function getPalette() {
+        const light = document.documentElement.getAttribute('data-theme') === 'light';
+        if (light) {
+            return {
+                edge: 'rgba(59, 50, 196, 0.16)',
+                edgeActive: 'rgba(192, 83, 26, 0.36)',
+                hoverLine: 'rgba(192, 83, 26, 0.28)',
+                ring: 'rgba(36, 27, 58, 0.08)',
+                accents: ['rgba(192, 83, 26, 0.85)', 'rgba(59, 50, 196, 0.82)', 'rgba(138, 74, 140, 0.78)']
+            };
+        }
+        return {
+            edge: 'rgba(168, 162, 255, 0.16)',
+            edgeActive: 'rgba(245, 166, 91, 0.38)',
+            hoverLine: 'rgba(245, 166, 91, 0.3)',
+            ring: 'rgba(251, 243, 225, 0.07)',
+            accents: ['rgba(245, 166, 91, 0.88)', 'rgba(168, 162, 255, 0.85)', 'rgba(176, 90, 138, 0.82)']
+        };
+    }
+
+    function resize() {
+        const rect = host.getBoundingClientRect();
+        width = Math.max(1, rect.width);
+        height = Math.max(1, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!running) drawFrame(0);
+    }
+
+    function drawFrame(dt) {
+        // Smooth scroll parallax + subtle speed boost while scrolling
+        scrollState.target = Math.min(1.5, Math.max(0, window.scrollY / 320));
+        const scrollEase = dt ? 1 - Math.exp(-dt * 5.5) : 1;
+        scrollState.smooth += (scrollState.target - scrollState.smooth) * scrollEase;
+        scrollState.impulse *= dt ? Math.exp(-dt * 3.5) : 0;
+
+        const effectiveDt = dt * (1 + scrollState.impulse * 1.6);
+        simTime += effectiveDt;
+        const pal = getPalette();
+        ctx.clearRect(0, 0, width, height);
+
+        // Fixed 1:1 scale anchored to top-right so widening the window never stretches spacing
+        const vw = window.innerWidth;
+        const unit = vw <= 640 ? 360 : vw <= 768 ? 420 : 540;
+
+        // Smooth pointer state for fluid hover reaction
+        const targetStrength = pointer.active ? 1 : 0;
+        const lerp = 1 - Math.exp(-dt * 8);
+        pointer.strength += (targetStrength - pointer.strength) * (dt ? Math.min(1, dt * 4.5) : 0);
+        pointer.x += (pointer.tx - pointer.x) * (dt ? lerp : 1);
+        pointer.y += (pointer.ty - pointer.y) * (dt ? lerp : 1);
+
+        // Faint orbital coordinate arcs sweeping past the top-right corner
+        const cx = width - 0.09 * unit;
+        const cy = 0.14 * unit;
+        const baseR = unit * 0.44;
+        ctx.save();
+        ctx.strokeStyle = pal.ring;
+        ctx.lineWidth = 1;
+        [0.65, 1.05, 1.48].forEach((mult, idx) => {
+            const rot = simTime * (idx % 2 === 0 ? 0.035 : -0.024)
+                + scrollState.smooth * (idx % 2 === 0 ? 0.32 : -0.24)
+                + idx * 1.1;
+            ctx.beginPath();
+            ctx.setLineDash(idx === 1 ? [5, 7] : [2, 6]);
+            ctx.arc(cx, cy, baseR * mult, rot, rot + Math.PI * 1.35);
+            ctx.stroke();
+        });
+        ctx.restore();
+
+        // Update node coordinates with symmetric 1:1 layout, scroll depth sway, and hover parting
+        const influenceR = 145;
+        const pts = nodes.map((n) => {
+            const rx = -(1 - n.x) * unit;
+            const ry = n.y * unit;
+            const angle = scrollState.smooth * (n.hub ? 0.045 : 0.085);
+            const cosA = Math.cos(angle);
+            const sinA = Math.sin(angle);
+            const sx = width + (rx * cosA - ry * sinA);
+            const sy = (rx * sinA + ry * cosA) - scrollState.smooth * (n.hub ? 12 : 24);
+
+            const bx = sx + Math.sin(simTime * n.speedX + n.phaseX) * n.ampX;
+            const by = sy + Math.cos(simTime * n.speedY + n.phaseY) * n.ampY;
+
+            let targetOx = 0;
+            let targetOy = 0;
+            let boost = 0;
+            if (pointer.strength > 0.01) {
+                const dx = bx - pointer.x;
+                const dy = by - pointer.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist > 0.5 && dist < influenceR) {
+                    const falloff = Math.pow(1 - dist / influenceR, 2);
+                    const push = falloff * 12 * pointer.strength;
+                    targetOx = (dx / dist) * push;
+                    targetOy = (dy / dist) * push;
+                    boost = falloff * pointer.strength;
+                }
+            }
+            const ease = dt ? 1 - Math.exp(-dt * 7) : 1;
+            n.ox += (targetOx - n.ox) * ease;
+            n.oy += (targetOy - n.oy) * ease;
+
+            return { x: bx + n.ox, y: by + n.oy, node: n, boost };
+        });
+
+        // Draw edges (inward open edges fade cleanly to transparent without terminating at a node)
+        edges.forEach(([i, j]) => {
+            const a = pts[i];
+            const b = pts[j];
+            const edgeBoost = Math.max(a.boost, b.boost);
+            const strokeColor = edgeBoost > 0.15 ? pal.edgeActive : pal.edge;
+            ctx.lineWidth = edgeBoost > 0.15 ? 1.25 : 1;
+            if (a.node.fade || b.node.fade) {
+                const start = a.node.fade ? b : a;
+                const tip = a.node.fade ? a : b;
+                const grad = ctx.createLinearGradient(start.x, start.y, tip.x, tip.y);
+                grad.addColorStop(0, strokeColor);
+                grad.addColorStop(1, 'transparent');
+                ctx.strokeStyle = grad;
+            } else {
+                ctx.strokeStyle = strokeColor;
+            }
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+        });
+
+        // Subtle filaments from hovered cursor to closest visible nodes
+        if (pointer.strength > 0.02) {
+            pts.forEach(({ x, y, node, boost }) => {
+                if (node.fade || boost <= 0.03) return;
+                ctx.save();
+                ctx.globalAlpha = boost * 0.85;
+                ctx.strokeStyle = pal.hoverLine;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(pointer.x, pointer.y);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                ctx.restore();
+            });
+        }
+
+        // Draw calm traveling signal pulses
+        pulses.forEach((p, idx) => {
+            p.t += dt * p.speed;
+            if (p.t >= 1) {
+                p.t = 0;
+                p.edgeIdx = (p.edgeIdx + 5 + idx * 3) % pulseEdgeCount;
+                p.reverse = !p.reverse;
+            }
+            const [aIdx, bIdx] = edges[p.edgeIdx];
+            const from = p.reverse ? pts[bIdx] : pts[aIdx];
+            const to = p.reverse ? pts[aIdx] : pts[bIdx];
+            const px = from.x + (to.x - from.x) * p.t;
+            const py = from.y + (to.y - from.y) * p.t;
+            const colorIdx = idx % 3;
+
+            // Subtle trailing tail along the edge
+            const tailT = Math.max(0, p.t - 0.22);
+            const tx = from.x + (to.x - from.x) * tailT;
+            const ty = from.y + (to.y - from.y) * tailT;
+            const grad = ctx.createLinearGradient(tx, ty, px, py);
+            grad.addColorStop(0, 'transparent');
+            grad.addColorStop(1, pal.accents[colorIdx]);
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(px, py);
+            ctx.stroke();
+
+            ctx.fillStyle = pal.accents[colorIdx];
+            ctx.beginPath();
+            ctx.arc(px, py, 2.1, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Draw simple, crisp nodes (skip open-tail endpoints)
+        pts.forEach(({ x, y, node, boost }) => {
+            if (node.fade) return;
+            ctx.fillStyle = pal.accents[node.accent];
+            ctx.beginPath();
+            ctx.arc(x, y, (node.hub ? 2.9 : 2) + boost * 1.1, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
+
+    if (hero) {
+        hero.addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'mouse' || prefersReducedMotion || isLiteMode) return;
+            const rect = host.getBoundingClientRect();
+            pointer.tx = e.clientX - rect.left;
+            pointer.ty = e.clientY - rect.top;
+            if (!pointer.active) {
+                pointer.x = pointer.tx;
+                pointer.y = pointer.ty;
+                pointer.active = true;
+            }
+        });
+        hero.addEventListener('pointerleave', () => {
+            pointer.active = false;
+        });
+    }
+
+    function loop(ts) {
+        if (!running) return;
+        const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+        lastTs = ts;
+        drawFrame(dt);
+        rafId = requestAnimationFrame(loop);
+    }
+
+    function updatePlayback() {
+        const shouldRun = !prefersReducedMotion && !isLiteMode && visible && !document.hidden;
+        if (shouldRun === running) return;
+        running = shouldRun;
+        if (running) {
+            lastTs = 0;
+            rafId = requestAnimationFrame(loop);
+        } else {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+            drawFrame(0);
+        }
+    }
+
+    resize();
+    if ('ResizeObserver' in window) {
+        new ResizeObserver(resize).observe(host);
+    } else {
+        window.addEventListener('resize', resize);
+    }
+
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting;
+            updatePlayback();
+        }, { threshold: 0.05 }).observe(host);
+    }
+
+    window.addEventListener('scroll', () => {
+        if (!running) return;
+        const y = window.scrollY;
+        const dy = Math.abs(y - scrollState.lastY);
+        scrollState.lastY = y;
+        scrollState.impulse = Math.min(0.85, scrollState.impulse + dy * 0.0035);
+    }, { passive: true });
+
+    document.addEventListener('visibilitychange', updatePlayback);
+    new MutationObserver(() => { if (!running) drawFrame(0); })
+        .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    updatePlayback();
 }
 
 /* ==========================================================================

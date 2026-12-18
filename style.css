@@ -346,7 +346,7 @@ a:hover {
 .nav-menu {
     display: flex;
     align-items: center;
-    gap: 2rem;
+    gap: 0.35rem;
     list-style: none;
 }
 
@@ -357,21 +357,27 @@ a:hover {
     font-size: 0.95rem;
     font-weight: 500;
     color: var(--text-muted);
-    padding: 8px 12px;
-    border-radius: var(--radius-sm);
-    transition: all var(--transition-fast);
+    padding: 8px 16px;
+    border-radius: var(--radius-full);
+    transition: color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.35s var(--ease-out-expo),
+        box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     position: relative;
+    z-index: 1;
 }
 
-/* Icons and the call-to-action only appear in the mobile menu */
+/* Icons, the call-to-action, and mobile-only rows */
 .nav-link i,
 .nav-cta {
     display: none;
 }
 
-.nav-link:not(.active):hover {
+.nav-link:not(.active):hover,
+.nav-link:not(.active):focus-visible {
     color: var(--text-main);
-    background: var(--glass-border);
+    background: transparent;
+    box-shadow: none;
 }
 
 .nav-link.active {
@@ -379,41 +385,36 @@ a:hover {
     isolation: isolate;
 }
 
-/* Active pill + underline. Its own view-transition name lets it glide to the new tab on page change. */
+/* Active glassy pill. Its own view-transition name lets it glide fluidly to the new tab on page change. */
 .nav-indicator {
     position: absolute;
     inset: 0;
     z-index: -1;
-    border-radius: inherit;
-    background: var(--glass-border);
+    border-radius: var(--radius-full);
+    background: rgba(var(--primary-rgb), 0.18);
+    border: 1px solid rgba(var(--primary-rgb), 0.34);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), 0 4px 14px -4px rgba(var(--primary-rgb), 0.25);
     view-transition-name: nav-indicator;
 }
 
-/* Underline grows softly from the centre as the page opens */
-.nav-indicator::after {
-    content: '';
-    position: absolute;
-    bottom: -4px;
-    left: 12px;
-    right: 12px;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--primary-gradient);
-    transform-origin: center;
-    animation: underlineIn 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 0.25s backwards;
-}
-
-@keyframes underlineIn {
-    from {
-        opacity: 0;
-        transform: scaleX(0);
-    }
+[data-theme="light"] .nav-indicator {
+    background: rgba(var(--primary-rgb), 0.12);
+    border-color: rgba(var(--primary-rgb), 0.28);
 }
 
 @media (min-width: 769px) {
-    /* Hover: a soft background fades in on the tab itself */
-    .nav-link:not(.active):hover {
-        background: var(--glass-border);
+    .nav-menu {
+        position: relative;
+        padding: 4px;
+        border-radius: var(--radius-full);
+        background: var(--bg-card);
+        background: color-mix(in srgb, var(--bg-card) 62%, transparent);
+        border: 1px solid var(--glass-border);
+        box-shadow: inset 0 1px 0 var(--glass-highlight);
+    }
+
+    .nav-link:active {
+        transform: scale(0.97);
     }
 
     .nav-link.active > span:not(.nav-indicator) {
@@ -422,11 +423,16 @@ a:hover {
     }
 }
 
-/* Small laptops and tablets: the same top header, just with tighter tab spacing
+/* Small laptops and tablets: the same top pill bar, just with tighter tab padding
    (below 769px the bottom bar takes over; there is no in-between hamburger header) */
 @media (min-width: 769px) and (max-width: 1000px) {
     .nav-menu {
-        gap: 0.5rem;
+        gap: 0.15rem;
+    }
+
+    .nav-link {
+        padding: 7px 12px;
+        font-size: 0.9rem;
     }
 
     .nav-actions {
@@ -692,7 +698,38 @@ html.theme-switching body {
     padding-top: 9.375rem;
     padding-bottom: 4.375rem;
     position: relative;
+    overflow: hidden;
     text-align: center;
+}
+
+.hero-section .container {
+    position: relative;
+    z-index: 1;
+    background: radial-gradient(ellipse 72% 58% at 50% 60%, color-mix(in srgb, var(--bg-main) 72%, transparent) 18%, transparent 78%);
+}
+
+/* Subtle top-right neural/graph illustration on the Home hero, extending past top-right and fading toward text */
+.hero-art {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: clamp(360px, 58vw, 760px);
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.9;
+    -webkit-mask-image: radial-gradient(ellipse 96% 92% at 96% 6%, #000 32%, rgba(0, 0, 0, 0.55) 62%, transparent 92%);
+    mask-image: radial-gradient(ellipse 96% 92% at 96% 6%, #000 32%, rgba(0, 0, 0, 0.55) 62%, transparent 92%);
+}
+
+.hero-network {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+[data-theme="light"] .hero-art {
+    opacity: 0.78;
 }
 
 .hero-badge {
@@ -1252,6 +1289,73 @@ section:has(.calendar-dropdown.is-open),
     margin-bottom: 0;
 }
 
+/* Unified Page Search Bar */
+.events-search-bar {
+    max-width: 780px;
+    margin: 0 auto 3rem;
+}
+
+.events-search-bar .search-input {
+    border-radius: var(--radius-full);
+    padding: 13px 46px 13px 48px;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: var(--card-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.events-search-bar .search-input-wrapper > i {
+    left: 18px;
+}
+
+.events-search-bar .archive-clear {
+    right: 12px;
+}
+
+.events-search-bar .archive-progress {
+    left: 22px;
+    right: 22px;
+}
+
+.events-search-bar .archive-status {
+    margin: 0.75rem 0 0;
+    padding-left: 0.5rem;
+}
+
+.events-search-bar .archive-empty {
+    margin-top: 1.5rem;
+}
+
+.events-search-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    margin-top: 0.85rem;
+}
+
+.events-suggest-label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-dim);
+    margin-right: 0.15rem;
+}
+
+.events-search-suggestions .search-chip {
+    animation: none;
+    padding: 5px 13px;
+    font-size: 0.8rem;
+    box-shadow: inset 0 1px 0 var(--glass-highlight);
+    transition: border-color var(--transition-fast), color var(--transition-fast),
+        background-color var(--transition-fast), transform 0.25s var(--ease-out-expo);
+}
+
+.events-search-suggestions .search-chip.is-active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+}
+
 /* Filterable Search & Events Cards */
 .controls-bar {
     display: flex;
@@ -1272,8 +1376,10 @@ section:has(.calendar-dropdown.is-open),
     position: absolute;
     left: 16px;
     top: 50%;
+    z-index: 1;
     transform: translateY(-50%);
     color: var(--text-dim);
+    pointer-events: none;
 }
 
 .search-input {
@@ -1496,6 +1602,10 @@ mark.find-hit {
     user-select: none;
 }
 
+#inaugural-2025 .event-summary {
+    grid-template-columns: 11.75rem 14.5rem 1fr auto;
+}
+
 .event-date-badge {
     font-size: 0.9rem;
     font-weight: 600;
@@ -1528,15 +1638,27 @@ mark.find-hit {
 }
 
 .event-speaker a.speaker-profile-link i,
-.speaker-profile-link i {
+.speaker-profile-link i,
+.speaker-profile-link .speaker-redirect-icon {
     color: var(--primary-light);
     font-size: 0.9em;
     transition: transform var(--transition-fast), color var(--transition-fast);
 }
 
+.speaker-profile-link .speaker-redirect-icon {
+    width: 0.9em;
+    height: 0.9em;
+    flex-shrink: 0;
+}
+
 .event-speaker a.speaker-profile-link:hover i,
 .speaker-profile-link:hover i {
     transform: scale(1.2);
+    color: var(--secondary);
+}
+
+.speaker-profile-link:hover .speaker-redirect-icon {
+    transform: translate(2px, -2px) scale(1.06);
     color: var(--secondary);
 }
 
@@ -4458,6 +4580,18 @@ span.resource-btn:hover {
     }
 
     /* Controls Bar & Search/Filter Pills */
+    .events-search-bar {
+        margin-bottom: 2rem;
+    }
+
+    .events-search-bar .search-input {
+        padding: 11px 42px 11px 42px;
+    }
+
+    .events-search-bar .search-input-wrapper > i {
+        left: 15px;
+    }
+
     .controls-bar {
         flex-direction: column;
         align-items: stretch;
@@ -5557,6 +5691,27 @@ body.search-open {
     }
 }
 
+@media (max-width: 768px) {
+    .hero-section .container {
+        background: radial-gradient(ellipse 90% 58% at 50% 68%, color-mix(in srgb, var(--bg-main) 90%, transparent) 30%, transparent 82%);
+    }
+
+    .hero-art {
+        width: min(400px, 88vw);
+        height: 16rem;
+        -webkit-mask-image: radial-gradient(ellipse 96% 90% at 92% 14%, #000 28%, rgba(0, 0, 0, 0.5) 58%, transparent 88%);
+        mask-image: radial-gradient(ellipse 96% 90% at 92% 14%, #000 28%, rgba(0, 0, 0, 0.5) 58%, transparent 88%);
+    }
+}
+
+@media (max-width: 640px) {
+    .hero-art {
+        width: min(350px, 90vw);
+        height: 14.5rem;
+        opacity: 0.72;
+    }
+}
+
 /* ==========================================================================
    Page Transitions (cross-document View Transitions)
    Browsers without support simply switch pages instantly.
@@ -5574,16 +5729,10 @@ body.search-open {
     animation-duration: 0.3s;
 }
 
-/* Active tab pill slides smoothly to the newly selected link */
+/* Active tab pill slides fluidly to the newly selected link */
 ::view-transition-group(nav-indicator) {
-    animation-duration: 0.4s;
-    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    /* The moving pill is drawn above the header; blending keeps the tab labels it passes readable */
-    mix-blend-mode: screen;
-}
-
-:root[data-theme="light"]::view-transition-group(nav-indicator) {
-    mix-blend-mode: multiply;
+    animation-duration: 0.48s;
+    animation-timing-function: cubic-bezier(0.22, 1.12, 0.36, 1);
 }
 
 /* Tabs differ in width: stretch one pill instead of cross-fading two */
@@ -6130,7 +6279,8 @@ html.lite .calendar-menu,
 html.lite .hero-badge,
 html.lite .about-card,
 html.lite .talk-carousel-btn,
-html.lite .member-card {
+html.lite .member-card,
+html.lite .events-search-bar .search-input {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }

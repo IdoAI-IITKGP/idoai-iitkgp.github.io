@@ -130,12 +130,31 @@
     <main class="container" style="padding-top: 140px; padding-bottom: 80px;">
 
         <!-- Page Title Header -->
-        <div class="page-header" style="text-align: center; margin-bottom: 3rem;">
+        <div class="page-header" style="text-align: center; margin-bottom: 2.25rem;">
             <h1 style="font-size: 3rem; margin-bottom: 0.5rem;">IdoAI <span class="text-gradient">Events &
                     Archive</span></h1>
             <p style="font-size: 1.15rem; max-width: 800px; margin: 0 auto; color: var(--text-muted);">
                 View our latest talk, all past events with slides and references.
             </p>
+        </div>
+
+        <!-- Unified Page Search -->
+        <div class="events-search-bar">
+            <div class="search-input-wrapper">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="text" id="search-input" class="search-input" autocomplete="off"
+                    aria-label="Search all events"
+                    placeholder="Search events by presenter, title, time, or date (e.g. before 2025 nov)...">
+            </div>
+            <div class="events-search-suggestions" aria-label="Suggested topics">
+                <span class="events-suggest-label">Try:</span>
+                <button type="button" class="search-chip" data-suggest="LLM">LLM</button>
+                <button type="button" class="search-chip" data-suggest="Medical imaging">Medical imaging</button>
+                <button type="button" class="search-chip" data-suggest="Robotics">Robotics</button>
+                <button type="button" class="search-chip" data-suggest="Privacy">Privacy</button>
+                <button type="button" class="search-chip" data-suggest="Graph ML">Graph ML</button>
+                <button type="button" class="search-chip" data-suggest="before 2025 nov">before 2025 nov</button>
+            </div>
         </div>
 
         <!-- ==========================================================================
@@ -161,8 +180,18 @@
 
                 <div class="presenter-info">
                     <div>
-                        <div class="presenter-name">Speaker: Dr. Kaushal Kumar Maurya</div>
-                        <div class="presenter-role">Assistant Professor of Computer Science and Artificial Intelligence, IIT Delhi Abu Dhabi (IITD-AD)</div>
+                        <div class="presenter-name">
+                            Speaker: <a href="https://kaushal0494.github.io/" target="_blank" rel="noopener noreferrer"
+                                class="speaker-profile-link" title="View Profile of Dr. Kaushal Kumar Maurya">Dr. Kaushal Kumar Maurya
+                                <svg class="speaker-redirect-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                                    stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 9.5v2.75A1.75 1.75 0 0 1 10.25 14H3.75A1.75 1.75 0 0 1 2 12.25V5.75A1.75 1.75 0 0 1 3.75 4H6.5" />
+                                    <path d="M9.5 2H14v4.5M14 2 7.5 8.5" />
+                                </svg></a>
+                        </div>
+                        <div class="presenter-role">Assistant Professor of Computer Science and Artificial Intelligence, <a
+                                href="https://abudhabi.iitd.ac.in/" target="_blank" rel="noopener noreferrer"
+                                title="IIT Delhi Abu Dhabi">IIT Delhi Abu Dhabi (IITD-AD)</a></div>
                     </div>
                 </div>
 
@@ -204,7 +233,7 @@
                     <span class="resource-btn"><i class="fa-regular fa-calendar"></i> Thursday &bull; 17 Dec 2026 @
                         3:00 PM IST</span>
                     <div class="calendar-dropdown"
-                        data-cal-title="Dr. Kaushal Kumar Maurya (IdoAI Talk) — Towards the 2-Sigma AI Tutor: Evaluating Pedagogical Capabilities of AI Tutors"
+                        data-cal-title="Dr. Kaushal Kumar Maurya (IdoAI Talk) - Towards the 2-Sigma AI Tutor: Evaluating Pedagogical Capabilities of AI Tutors"
                         data-cal-start="2026-12-17T15:00:00+05:30"
                         data-cal-end="2026-12-17T16:00:00+05:30"
                         data-cal-location="CRR Building, Board Room (Floor 5), IIT Kharagpur"
@@ -229,6 +258,14 @@
                             </button>
                         </div>
                     </div>
+                    <a href="https://kaushal0494.github.io/" target="_blank" rel="noopener noreferrer"
+                        class="resource-btn">
+                        <i class="fa-solid fa-circle-user" style="color:var(--primary);"></i> Speaker Profile
+                    </a>
+                    <a href="https://abudhabi.iitd.ac.in/" target="_blank" rel="noopener noreferrer"
+                        class="resource-btn">
+                        <i class="fa-solid fa-university" style="color:var(--primary);"></i> IIT Delhi Abu Dhabi
+                    </a>
                 </div>
             </div>
         </section>
@@ -705,8 +742,8 @@
                                 <p><strong>Abstract:</strong> Obscuring sensitive data from adversarial eavesdropping in
                                     distributed decision-making is a significant challenge across a range of
                                     applications, including smart grids, autonomous vehicle coordination, and
-                                    multi-robot surveillance. Existing methods—such as encryption or differential
-                                    privacy—modify transmitted messages without considering the underlying dynamics of
+                                    multi-robot surveillance. Existing methods - such as encryption or differential
+                                    privacy - modify transmitted messages without considering the underlying dynamics of
                                     the cyber-physical processes that generate the data, nor the capabilities of
                                     potential adversaries. In our recent work, we demonstrate that every dynamical
                                     system possesses an inherent system-level privacy that can be harnessed through the
@@ -824,86 +861,17 @@
                 <p class="section-subtitle">The Department of Artificial Intelligence launched the event series
                     <strong style="color: var(--primary-light);">Interdisciplinary Opportunities with AI (IdoAI)</strong>
                     to explore how AI is transforming diverse domains such as healthcare, law, climate science,
-                    linguistics, and the arts. Each event brings together experts from different disciplines to discuss
-                    their work at the intersection of AI and their fields. The first event was held on 21 July 2025.</p>
+                    linguistics, and the arts. The inaugural full-day schedule on <strong>Monday, 21 July 2025</strong>
+                    is listed below - open any session for its abstract, room, and speaker bio.</p>
             </div>
-
-            <!-- Day schedule -->
-            <div class="schedule-card">
-                <h3 class="schedule-title"><i class="fa-regular fa-calendar-days"></i> Schedule &bull; Monday, 21 July 2025</h3>
-                <div class="schedule-table-wrapper">
-                    <table class="schedule-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">Time</th>
-                                <th scope="col">Venue</th>
-                                <th scope="col">Event</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>9:30 AM</td>
-                                <td>CRR 501</td>
-                                <td>
-                                    <span class="schedule-event">A Spatially Explicit Agent-Based Modeling Approach to Evaluating Routing Strategies for Emergency Evacuation</span>
-                                    <span class="schedule-speaker"><i class="fa-solid fa-circle-user" aria-hidden="true"></i>
-                                        <a href="https://www.usf.edu/arts-sciences/departments/information/people/rebecca-vandewalle.aspx" target="_blank" rel="noopener noreferrer"
-                                            title="View Profile of Dr. Rebecca Vandewalle">Dr. Rebecca Vandewalle<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>10:30 AM</td>
-                                <td>CRR 501</td>
-                                <td>
-                                    <span class="schedule-event">Modeling, estimation, and control strategies for an octopus-inspired soft arm</span>
-                                    <span class="schedule-speaker"><i class="fa-solid fa-circle-user" aria-hidden="true"></i>
-                                        <a href="https://sites.google.com/view/udithalder/" target="_blank" rel="noopener noreferrer"
-                                            title="View Profile of Prof. Udit Halder">Prof. Udit Halder<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>11:30 AM &ndash; 12:30 PM</td>
-                                <td>CRR 501</td>
-                                <td>
-                                    <span class="schedule-event">Artificial Intelligence for Insect Biodiversity: Friends, Foes, and Futures</span>
-                                    <span class="schedule-speaker"><i class="fa-solid fa-circle-user" aria-hidden="true"></i>
-                                        Dr. Debika Bhunia</span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>2:30 &ndash; 4:30 PM</td>
-                                <td>AI Board Room</td>
-                                <td>
-                                    <span class="schedule-event">Group meeting</span>
-                                    <span class="schedule-speaker"><i class="fa-solid fa-circle-user" aria-hidden="true"></i>
-                                        Mr. Mohammad Saif</span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>7:00 PM</td>
-                                <td>Online</td>
-                                <td>
-                                    <span class="schedule-event">&ldquo;AI as Normal Technology&rdquo;</span>
-                                    <span class="schedule-speaker"><i class="fa-solid fa-circle-user" aria-hidden="true"></i>
-                                        <a href="https://www.cs.princeton.edu/~sayashk/" target="_blank" rel="noopener noreferrer"
-                                            title="View Profile of Mr. Sayash Kapoor">Mr. Sayash Kapoor<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></span>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <h3 class="subsection-heading"><i class="fa-solid fa-microphone-lines" aria-hidden="true"></i> Talks &amp; Sessions
-                <span class="subsection-hint">Open a talk for its abstract and speaker bio</span></h3>
 
             <div class="events-grid">
 
                 <!-- 2025 Talk: Dr. Rebecca Vandewalle -->
-                <div class="event-card"
+                <div class="event-card" data-date="21 Jul 2025"
                     data-keywords="wildfire evacuation traffic congestion geography gis simulation crisis informatics disaster">
                     <div class="event-summary">
-                        <div class="event-date-badge"><i class="fa-regular fa-calendar"></i> 21 Jul 2025</div>
+                        <div class="event-date-badge"><i class="fa-regular fa-clock"></i> 9:30 AM</div>
                         <div class="event-speaker">
                             <a href="https://www.usf.edu/arts-sciences/departments/information/people/rebecca-vandewalle.aspx"
                                 target="_blank" rel="noopener noreferrer" class="speaker-profile-link"
@@ -976,10 +944,10 @@
                 </div>
 
                 <!-- 2025 Talk: Prof. Udit Halder -->
-                <div class="event-card"
+                <div class="event-card" data-date="21 Jul 2025"
                     data-keywords="soft robotics octopus bioinspired control cosserat rod robot arm biology">
                     <div class="event-summary">
-                        <div class="event-date-badge"><i class="fa-regular fa-calendar"></i> 21 Jul 2025</div>
+                        <div class="event-date-badge"><i class="fa-regular fa-clock"></i> 10:30 AM</div>
                         <div class="event-speaker">
                             <a href="https://sites.google.com/view/udithalder/" target="_blank"
                                 rel="noopener noreferrer" class="speaker-profile-link"
@@ -1046,10 +1014,10 @@
                 </div>
 
                 <!-- 2025 Talk: Dr. Debika Bhunia -->
-                <div class="event-card"
+                <div class="event-card" data-date="21 Jul 2025"
                     data-keywords="insects entomology biodiversity pollination ecology beetles pests species distribution computer vision">
                     <div class="event-summary">
-                        <div class="event-date-badge"><i class="fa-regular fa-calendar"></i> 21 Jul 2025</div>
+                        <div class="event-date-badge"><i class="fa-regular fa-clock"></i> 11:30 AM &ndash; 12:30 PM</div>
                         <div class="event-speaker">
                             <span class="speaker-name"><i class="fa-solid fa-circle-user"></i> Dr. Debika Bhunia</span>
                         </div>
@@ -1128,10 +1096,10 @@
                 </div>
 
                 <!-- 2025 Session: Mr. Mohammad Saif (group meeting) -->
-                <div class="event-card"
+                <div class="event-card" data-date="21 Jul 2025"
                     data-keywords="indian railways railway transportation trains vehicle dynamics freight engineering group meeting">
                     <div class="event-summary">
-                        <div class="event-date-badge"><i class="fa-regular fa-calendar"></i> 21 Jul 2025</div>
+                        <div class="event-date-badge"><i class="fa-regular fa-clock"></i> 2:30 &ndash; 4:30 PM</div>
                         <div class="event-speaker">
                             <span class="speaker-name"><i class="fa-solid fa-circle-user"></i> Mr. Mohammad Saif</span>
                         </div>
@@ -1171,10 +1139,10 @@
                 </div>
 
                 <!-- 2025 Talk: Mr. Sayash Kapoor (online) -->
-                <div class="event-card"
+                <div class="event-card" data-date="21 Jul 2025"
                     data-keywords="ai policy safety society superintelligence adoption ai snake oil governance ethics online">
                     <div class="event-summary">
-                        <div class="event-date-badge"><i class="fa-regular fa-calendar"></i> 21 Jul 2025</div>
+                        <div class="event-date-badge"><i class="fa-regular fa-clock"></i> 7:00 PM</div>
                         <div class="event-speaker">
                             <a href="https://www.cs.princeton.edu/~sayashk/" target="_blank" rel="noopener noreferrer"
                                 class="speaker-profile-link" title="View Profile of Mr. Sayash Kapoor">
@@ -1242,14 +1210,8 @@
                     below:</p>
             </div>
 
-            <!-- Controls: Search & Category Filter Pills -->
+            <!-- Category Filter Pills (2024 Archive) -->
             <div class="controls-bar">
-                <div class="search-input-wrapper">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="search-input" class="search-input" autocomplete="off"
-                        placeholder="Search 2024 archive by topic, presenter, or keywords...">
-                </div>
-
                 <div class="category-pills">
                     <button class="pill-btn active" data-filter="all">All 2024 Talks</button>
                     <button class="pill-btn" data-filter="robotics">Robotics</button>
