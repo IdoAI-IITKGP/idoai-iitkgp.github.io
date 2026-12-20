@@ -705,7 +705,6 @@ html.theme-switching body {
 .hero-section .container {
     position: relative;
     z-index: 1;
-    background: radial-gradient(ellipse 72% 58% at 50% 60%, color-mix(in srgb, var(--bg-main) 72%, transparent) 18%, transparent 78%);
 }
 
 /* Subtle top-right neural/graph illustration on the Home hero, extending past top-right and fading toward text */
@@ -718,8 +717,8 @@ html.theme-switching body {
     z-index: 0;
     pointer-events: none;
     opacity: 0.9;
-    -webkit-mask-image: radial-gradient(ellipse 96% 92% at 96% 6%, #000 32%, rgba(0, 0, 0, 0.55) 62%, transparent 92%);
-    mask-image: radial-gradient(ellipse 96% 92% at 96% 6%, #000 32%, rgba(0, 0, 0, 0.55) 62%, transparent 92%);
+    -webkit-mask-image: radial-gradient(ellipse 88% 84% at 96% 8%, #000 24%, rgba(0, 0, 0, 0.48) 54%, transparent 84%);
+    mask-image: radial-gradient(ellipse 88% 84% at 96% 8%, #000 24%, rgba(0, 0, 0, 0.48) 54%, transparent 84%);
 }
 
 .hero-network {
@@ -5795,15 +5794,11 @@ body.search-open {
 }
 
 @media (max-width: 768px) {
-    .hero-section .container {
-        background: radial-gradient(ellipse 90% 58% at 50% 68%, color-mix(in srgb, var(--bg-main) 90%, transparent) 30%, transparent 82%);
-    }
-
     .hero-art {
         width: min(400px, 88vw);
-        height: 16rem;
-        -webkit-mask-image: radial-gradient(ellipse 96% 90% at 92% 14%, #000 28%, rgba(0, 0, 0, 0.5) 58%, transparent 88%);
-        mask-image: radial-gradient(ellipse 96% 90% at 92% 14%, #000 28%, rgba(0, 0, 0, 0.5) 58%, transparent 88%);
+        height: 15.5rem;
+        -webkit-mask-image: radial-gradient(ellipse 88% 82% at 94% 12%, #000 22%, rgba(0, 0, 0, 0.38) 50%, transparent 78%);
+        mask-image: radial-gradient(ellipse 88% 82% at 94% 12%, #000 22%, rgba(0, 0, 0, 0.38) 50%, transparent 78%);
     }
 }
 
