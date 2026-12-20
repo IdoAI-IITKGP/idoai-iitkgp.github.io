@@ -583,16 +583,22 @@ function initSearchAndFilter() {
     }
 
     function applyCategoryOnly() {
+        let shown = 0;
         filterableItems.forEach(item => {
             const categories = (item.dataset.category || 'all').toLowerCase().split(/[\s,]+/).filter(Boolean);
             const show = currentCategory === 'all' || categories.includes(currentCategory.toLowerCase());
             const wasHidden = item.style.display === 'none';
+            const hadPendingReveal = item.classList.contains('reveal') && !item.classList.contains('is-visible');
             item.style.display = show ? '' : 'none';
-            if (show && wasHidden && !prefersReducedMotion) {
+            if (!show) return;
+            if ((wasHidden || hadPendingReveal) && !prefersReducedMotion && !isLiteMode) {
                 item.classList.remove('reveal', 'is-visible', 'filter-in');
+                item.style.removeProperty('--reveal-delay');
                 void item.offsetWidth;
+                item.style.setProperty('--i', String(shown));
                 item.classList.add('filter-in');
             }
+            shown++;
         });
     }
 
@@ -1563,22 +1569,55 @@ function initRevealOnScroll() {
     const selectors = [
         '.section-title',
         '.section-subtitle',
+        '.subsection-heading',
+        '.team-subheading',
         '.featured-card',
+        '.talk-carousel',
+        '.inaugural-callout',
+        '.inaugural-banner',
+        '.schedule-card',
         '.event-card',
         '.about-card',
-        '.controls-bar',
         '.gallery-item',
         '.member-card',
+        '.form-card',
         '.site-footer .footer-grid > *'
     ];
     const targets = document.querySelectorAll(selectors.join(','));
 
-    // Anything already on screen stays as painted: hiding it to fade it back in would flicker.
+    const revealItem = (el, delaySec) => {
+        el.style.setProperty('--reveal-delay', `${delaySec}s`);
+        el.classList.add('is-visible');
+        const cleanup = (e) => {
+            if (e.target !== el) return; // ignore bubbled child animations
+            el.classList.remove('reveal', 'is-visible');
+            el.style.removeProperty('--reveal-delay');
+            el.removeEventListener('animationend', cleanup);
+        };
+        el.addEventListener('animationend', cleanup);
+    };
+
+    // Anything already on screen stays as painted except gallery cards, which enter with a fast subtle stagger.
     const fold = window.innerHeight;
+    const initialGallery = [];
     targets.forEach(el => {
-        if (el.getBoundingClientRect().top < fold) return;
+        if (el.style.display === 'none') return;
+        const isGallery = el.classList.contains('gallery-item');
+        if (el.getBoundingClientRect().top < fold) {
+            if (isGallery) {
+                el.classList.add('reveal');
+                initialGallery.push(el);
+            }
+            return;
+        }
         el.classList.add('reveal');
     });
+
+    if (initialGallery.length) {
+        requestAnimationFrame(() => {
+            initialGallery.forEach((el, idx) => revealItem(el, Math.min(idx, 5) * 0.03));
+        });
+    }
 
     const observer = new IntersectionObserver((entries) => {
         // Stagger only items entering together in the same scroll frame so lower list items never stall
@@ -1586,20 +1625,19 @@ function initRevealOnScroll() {
         entries.forEach(entry => {
             if (!entry.isIntersecting) return;
             const el = entry.target;
-            el.style.setProperty('--reveal-delay', `${Math.min(batchIdx++, 4) * 0.05}s`);
-            el.classList.add('is-visible');
-            const cleanup = (e) => {
-                if (e.target !== el) return; // ignore bubbled child animations
-                el.classList.remove('reveal', 'is-visible');
-                el.style.removeProperty('--reveal-delay');
-                el.removeEventListener('animationend', cleanup);
-            };
-            el.addEventListener('animationend', cleanup);
+            if (!el.classList.contains('reveal')) {
+                observer.unobserve(el);
+                return;
+            }
+            const step = el.classList.contains('gallery-item') ? 0.03 : 0.05;
+            revealItem(el, Math.min(batchIdx++, 4) * step);
             observer.unobserve(el);
         });
-    }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+    }, { threshold: 0.06, rootMargin: '0px 0px -15px 0px' });
 
-    targets.forEach(el => { if (el.classList.contains('reveal')) observer.observe(el); });
+    targets.forEach(el => {
+        if (el.classList.contains('reveal') && !initialGallery.includes(el)) observer.observe(el);
+    });
 }
 
 /* ==========================================================================

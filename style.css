@@ -782,29 +782,43 @@ html.theme-switching body {
     letter-spacing: -0.03em;
 }
 
-/* Hero & page-header entrance: each child rises in with a short stagger */
+/* Hero & page-header entrance: crisp typographic rise with subtle optical focus */
 .hero-section .container > *,
 .page-header > * {
-    animation: fadeUp 0.9s var(--ease-out-expo) both;
+    animation: heroTextIn 0.54s var(--ease-out-expo) both;
 }
 
 .hero-section .container > :nth-child(2),
 .page-header > :nth-child(2) {
-    animation-delay: 0.1s;
+    animation-delay: 0.07s;
 }
 
 .hero-section .container > :nth-child(3) {
-    animation-delay: 0.2s;
+    animation-delay: 0.13s;
 }
 
 .hero-section .container > :nth-child(4) {
-    animation-delay: 0.3s;
+    animation-delay: 0.19s;
+}
+
+@keyframes heroTextIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+        filter: blur(4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+        filter: none;
+    }
 }
 
 @keyframes fadeUp {
     from {
         opacity: 0;
-        transform: translateY(24px);
+        transform: translateY(14px);
     }
 
     to {
@@ -1293,6 +1307,7 @@ section:has(.calendar-dropdown.is-open),
 .events-search-bar {
     max-width: 780px;
     margin: 0 auto 3rem;
+    animation: fadeUp 0.48s var(--ease-out-expo) 0.14s both;
 }
 
 .events-search-bar .search-input {
@@ -1364,6 +1379,7 @@ section:has(.calendar-dropdown.is-open),
     gap: 1.5rem;
     margin-bottom: 2.5rem;
     flex-wrap: wrap;
+    animation: fadeUp 0.48s var(--ease-out-expo) 0.14s both;
 }
 
 .search-input-wrapper {
@@ -1542,8 +1558,8 @@ mark.find-hit {
 
 /* Cards that come back into view when the filter changes */
 .filter-in {
-    animation: searchItemIn 0.4s var(--ease-out-expo) backwards;
-    animation-delay: calc(min(var(--i, 0), 8) * 40ms);
+    animation: searchItemIn 0.32s var(--ease-out-expo) backwards;
+    animation-delay: calc(min(var(--i, 0), 8) * 28ms);
 }
 
 .category-pills {
@@ -2878,14 +2894,16 @@ span.resource-btn:hover {
     cursor: pointer;
     border: 1px solid var(--glass-border);
     background: var(--bg-surface);
-    transition: all var(--transition-normal);
+    transition: border-color 0.22s ease, box-shadow 0.28s var(--ease-out-expo), transform 0.28s var(--ease-out-expo);
     box-shadow: var(--card-shadow);
 }
 
-/* The frame stays put on hover; only the photo inside zooms */
-.gallery-item:hover {
-    border-color: rgba(var(--primary-rgb), 0.5);
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35), var(--glow-shadow);
+/* Subtle frame lift + border glow on hover/focus; photo inside glides gently */
+.gallery-item:hover,
+.gallery-item:focus-visible {
+    transform: translateY(-3px);
+    border-color: rgba(var(--primary-rgb), 0.52);
+    box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.28), var(--glow-shadow);
 }
 
 .gallery-item img {
@@ -2896,10 +2914,32 @@ span.resource-btn:hover {
     object-fit: cover;
     object-position: center 30%; /* keeps faces and the slide screen in frame for portrait photos */
     display: block;
-    transition: transform 0.5s var(--ease-out-expo), filter 0.3s ease, opacity 0.4s ease;
+    transition: transform 0.38s var(--ease-out-expo), filter 0.25s ease, opacity 0.32s ease;
 }
 
-/* Alt text shown in the photo's place only while it loads (or if it fails); the photo fades in over it */
+/* Whisper-light GPU scroll parallax inside each clipped gallery frame while scrolling */
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .gallery-item:not(.is-loading):not(.is-broken) img {
+            scale: 1.04;
+            animation: galleryScrollDrift linear both;
+            animation-timeline: view();
+            animation-range: entry 0% exit 100%;
+        }
+    }
+}
+
+@keyframes galleryScrollDrift {
+    from {
+        translate: 0 5px;
+    }
+
+    to {
+        translate: 0 -5px;
+    }
+}
+
+/* Alt text shown in the photo's place while it loads (or if it fails); fades out smoothly once ready */
 .gallery-placeholder {
     position: absolute;
     inset: 0;
@@ -2913,14 +2953,18 @@ span.resource-btn:hover {
     color: var(--text-muted);
     background: linear-gradient(100deg, var(--bg-surface) 30%, var(--bg-card) 50%, var(--bg-surface) 70%);
     background-size: 200% 100%;
-    animation: searchShimmer 1.6s linear infinite;
+    opacity: 1;
+    transition: opacity 0.26s ease, visibility 0.26s ease;
+    animation: searchShimmer 1.35s linear infinite;
 }
 
 .gallery-item.is-loading img {
     opacity: 0;
+    transform: scale(1.03);
 }
 
 .gallery-item:not(.is-loading) .gallery-placeholder {
+    opacity: 0;
     visibility: hidden;
     animation: none;
 }
@@ -2930,11 +2974,10 @@ span.resource-btn:hover {
     animation: none;
 }
 
-/* Hover / keyboard focus: the photo zooms inside a fixed frame and a "View fullscreen" pill
-   appears in the bottom-right corner (the name/date tag stays bottom-left) */
+/* Hover / keyboard focus: crisp photo zoom and glassy "View fullscreen" pill */
 .gallery-item:hover img,
 .gallery-item:focus-visible img {
-    transform: scale(1.1);
+    transform: scale(1.045);
 }
 
 .gallery-overlay {
@@ -2954,16 +2997,18 @@ span.resource-btn:hover {
     gap: 7px;
     padding: 6px 13px;
     white-space: nowrap;
-    background: rgba(10, 15, 26, 0.8);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(12, 10, 28, 0.74);
+    backdrop-filter: blur(10px) saturate(1.4);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: var(--radius-full);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 18px rgba(0, 0, 0, 0.32);
     color: #ffffff;
     font-size: 0.78rem;
     font-weight: 600;
     opacity: 0;
-    transform: translateY(8px) scale(0.92);
-    transition: opacity 0.3s ease, transform 0.4s var(--ease-out-expo);
+    transform: translateY(6px) scale(0.96);
+    transition: opacity 0.22s ease, transform 0.28s var(--ease-out-expo);
 }
 
 .gallery-overlay-btn i {
@@ -2999,8 +3044,12 @@ span.resource-btn:hover {
     flex-direction: column;
     gap: 2px;
     pointer-events: none;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-    transition: opacity var(--transition-fast), transform var(--transition-fast);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 12px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.22s ease, opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.gallery-item:hover .gallery-corner-tag {
+    border-color: rgba(255, 255, 255, 0.22);
 }
 
 .corner-name {
@@ -4104,6 +4153,7 @@ span.resource-btn:hover {
     padding: 0.75rem;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: max-content;
     gap: 0.6rem;
     align-content: start;
     scrollbar-width: thin;
@@ -4115,7 +4165,6 @@ span.resource-btn:hover {
     display: block;
     width: 100%;
     min-width: 0;
-    min-height: 0;
     aspect-ratio: 4 / 3;
     padding: 0;
     border: 2px solid transparent;
@@ -4125,6 +4174,13 @@ span.resource-btn:hover {
     background: rgba(255, 255, 255, 0.05);
     opacity: 0.6;
     transition: opacity 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* Keeps an in-flow 4:3 intrinsic height so scrolling grids never compress rows onto each other */
+.lightbox-thumb::before {
+    content: '';
+    display: block;
+    padding-top: 75%;
 }
 
 .lightbox-thumb img {
@@ -4149,7 +4205,7 @@ span.resource-btn:hover {
 .lightbox-thumb.is-active {
     opacity: 1;
     border-color: var(--primary-light);
-    box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.35);
+    box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.4);
 }
 
 /* Slideshow progress bar along the top edge */
@@ -4194,6 +4250,7 @@ span.resource-btn:hover {
    once the viewer closes, so the gallery hover effects only apply where a real pointer can hover */
 @media (hover: none) {
     .gallery-item:hover {
+        transform: none;
         border-color: var(--glass-border);
         box-shadow: var(--card-shadow);
     }
@@ -4204,7 +4261,7 @@ span.resource-btn:hover {
 
     .gallery-item:hover .gallery-overlay-btn {
         opacity: 0;
-        transform: translateY(8px) scale(0.92);
+        transform: translateY(6px) scale(0.96);
     }
 }
 
@@ -4826,13 +4883,59 @@ span.resource-btn:hover {
 }
 
 .reveal.is-visible {
-    animation: revealFadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0s) both;
+    animation: revealFadeUp 0.44s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0s) both;
+}
+
+.section-title.reveal,
+.section-subtitle.reveal,
+.team-subheading.reveal,
+.subsection-heading.reveal,
+.site-footer .footer-grid > .reveal {
+    will-change: opacity, transform, filter;
+}
+
+.section-title.reveal.is-visible,
+.section-subtitle.reveal.is-visible,
+.team-subheading.reveal.is-visible,
+.subsection-heading.reveal.is-visible,
+.site-footer .footer-grid > .reveal.is-visible {
+    animation: textLineIn 0.44s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0s) both;
+}
+
+.gallery-item.reveal.is-visible {
+    animation: galleryRevealIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0s) both;
+}
+
+@keyframes textLineIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+        filter: blur(3px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+        filter: none;
+    }
+}
+
+@keyframes galleryRevealIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
 }
 
 @keyframes revealFadeUp {
     from {
         opacity: 0;
-        transform: translateY(16px);
+        transform: translateY(12px);
     }
 
     to {
@@ -6032,15 +6135,15 @@ h3 {
 }
 
 .page-header.not-found-header > :nth-child(3) {
-    animation-delay: 0.2s;
+    animation-delay: 0.14s;
 }
 
 .page-header.not-found-header > :nth-child(4) {
-    animation-delay: 0.3s;
+    animation-delay: 0.2s;
 }
 
 .page-header.not-found-header > :nth-child(5) {
-    animation-delay: 0.4s;
+    animation-delay: 0.26s;
 }
 
 /* Big "4 0 4": the zero is a glowing ring holding a brain icon, with a dot orbiting it */
@@ -6180,7 +6283,7 @@ h3 {
     max-width: 960px;
     width: 100%;
     margin: 0 auto;
-    animation: fadeUp 0.9s var(--ease-out-expo) 0.5s both;
+    animation: fadeUp 0.48s var(--ease-out-expo) 0.3s both;
 }
 
 .not-found-link {
@@ -6275,6 +6378,7 @@ html.lite .search-modal,
 html.lite .lightbox-modal,
 html.lite .nav-backdrop,
 html.lite .gallery-corner-tag,
+html.lite .gallery-overlay-btn,
 html.lite .calendar-menu,
 html.lite .hero-badge,
 html.lite .about-card,
@@ -6303,6 +6407,16 @@ html.lite .nav-backdrop {
     background: rgba(10, 7, 26, 0.65);
 }
 
+html.lite .gallery-item:hover,
+html.lite .gallery-item:focus-visible {
+    transform: none;
+}
+
+html.lite .gallery-item img {
+    animation: none;
+    scale: 1;
+}
+
 html.lite .gallery-item:hover img,
 html.lite .gallery-item:focus-visible img {
     transform: none;
@@ -6312,9 +6426,19 @@ html.lite .gallery-placeholder {
     animation: none;
 }
 
+html.lite .hero-section .container > *,
+html.lite .page-header > *,
+html.lite .events-search-bar,
+html.lite .controls-bar,
+html.lite .not-found-links {
+    animation: none;
+    filter: none;
+}
+
 /* Browsers without backdrop blur would show page text through translucent surfaces */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .site-header,
+    .bottom-nav,
     .calendar-menu,
     .search-panel {
         background: var(--nav-solid);
@@ -6366,6 +6490,7 @@ html.lite .gallery-placeholder {
 
     .reveal {
         opacity: 1;
+        filter: none;
     }
 }
 
@@ -6379,12 +6504,12 @@ html.lite .gallery-placeholder {
 }
 
 :root {
-    --bottom-nav-h: 4rem;
-    --bnav-pill: rgba(var(--primary-rgb), 0.2);
+    --bottom-nav-h: 3.9rem;
+    --bnav-pill: rgba(var(--primary-rgb), 0.18);
 }
 
 [data-theme="light"] {
-    --bnav-pill: rgba(59, 48, 181, 0.1);
+    --bnav-pill: rgba(var(--primary-rgb), 0.12);
 }
 
 @media (max-width: 768px) {
@@ -6396,52 +6521,63 @@ html.lite .gallery-placeholder {
         display: none !important;
     }
 
-    /* Room at the bottom of every page so the bar never covers the footer */
+    /* Room at the bottom of every page so the floating dock never covers the footer */
     body {
-        padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+        padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 1rem);
     }
 
     html {
-        scroll-padding-bottom: calc(var(--bottom-nav-h) + 1rem);
+        scroll-padding-bottom: calc(var(--bottom-nav-h) + 1.5rem);
     }
 
     .back-to-top {
-        bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 1rem);
+        bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 1.5rem);
     }
 
     .bottom-nav {
         position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
+        left: max(0.75rem, env(safe-area-inset-left, 0px));
+        right: max(0.75rem, env(safe-area-inset-right, 0px));
+        bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+        max-width: 27.5rem;
+        margin-inline: auto;
         z-index: 950;
         display: grid;
         grid-template-columns: repeat(5, 1fr);
         align-items: stretch;
-        height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
-        padding: 0 max(0.25rem, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(0.25rem, env(safe-area-inset-left, 0px));
+        height: var(--bottom-nav-h);
+        padding: 0 0.35rem;
+        border-radius: var(--radius-full);
         background: var(--nav-bg);
-        backdrop-filter: blur(18px) saturate(1.4);
-        -webkit-backdrop-filter: blur(18px) saturate(1.4);
-        border-top: 1px solid var(--glass-border);
-        box-shadow: 0 -10px 30px -18px rgba(0, 0, 0, 0.45);
-        transition: transform 0.4s var(--ease-out-expo);
+        background: color-mix(in srgb, var(--nav-solid) 76%, transparent);
+        backdrop-filter: blur(20px) saturate(1.5);
+        -webkit-backdrop-filter: blur(20px) saturate(1.5);
+        border: 1px solid var(--glass-border);
+        box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 var(--glass-highlight);
+        transition: transform 0.45s var(--ease-out-expo), opacity 0.3s ease;
         /* Stays put while the page underneath changes */
         view-transition-name: bottom-nav;
     }
 
+    [data-theme="light"] .bottom-nav {
+        box-shadow: 0 14px 34px -12px rgba(90, 55, 20, 0.22), inset 0 1px 0 var(--glass-highlight);
+    }
+
     /* Tucked away while scrolling down to read; back on scrolling up (js/main.js) */
     .bottom-nav.is-hidden {
-        transform: translateY(calc(100% + 1.5rem));
+        transform: translateY(calc(100% + 2rem));
+        opacity: 0;
+        pointer-events: none;
     }
 
     .bottom-nav-item {
         position: relative;
+        isolation: isolate;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 4px;
+        gap: 3px;
         min-width: 0;
         color: var(--text-muted);
         text-decoration: none;
@@ -6451,42 +6587,53 @@ html.lite .gallery-placeholder {
         font: inherit;
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
-        transition: color 0.25s ease;
+        transition: color 0.25s ease, transform 0.25s var(--ease-out-expo);
     }
 
     .bottom-nav-icon {
-        position: relative;
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 3.5rem;
-        height: 1.875rem;
-        font-size: 1.1rem;
+        font-size: 1.05rem;
+        line-height: 1;
         transition: transform 0.2s ease;
     }
 
-    .bottom-nav-icon i {
+    .bottom-nav-icon i,
+    .bottom-nav-label {
         position: relative;
+        z-index: 1;
+    }
+
+    .bottom-nav-icon i {
         transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
-    /* The pill behind the icon: full on the current tab, a quick flash when another tab is pressed */
+    /* Glassy pill wrapping the active tab (matches desktop .nav-indicator) */
     .bottom-nav-pill {
         position: absolute;
-        inset: 0;
+        inset: 5px 2px;
+        z-index: 0;
         border-radius: var(--radius-full);
         background: var(--bnav-pill);
+        border: 1px solid rgba(var(--primary-rgb), 0.34);
+        box-shadow: inset 0 1px 0 var(--glass-highlight), 0 4px 12px -4px rgba(var(--primary-rgb), 0.24);
         opacity: 0;
-        transform: scaleX(0.5);
-        transition: opacity 0.2s ease, transform 0.3s var(--ease-out-expo);
+        transform: scale(0.86);
+        transition: opacity 0.25s ease, transform 0.35s var(--ease-out-expo);
+    }
+
+    [data-theme="light"] .bottom-nav-pill {
+        border-color: rgba(var(--primary-rgb), 0.28);
     }
 
     .bottom-nav-label {
         max-width: 100%;
+        padding-inline: 4px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 0.7rem;
+        font-size: 0.68rem;
         font-weight: 500;
         letter-spacing: 0.01em;
         line-height: 1;
@@ -6503,7 +6650,7 @@ html.lite .gallery-placeholder {
     .bottom-nav-item.is-active .bottom-nav-pill {
         opacity: 1;
         transform: none;
-        animation: bottomNavPillIn 0.4s var(--ease-out-expo) backwards;
+        animation: bottomNavPillIn 0.42s cubic-bezier(0.22, 1.12, 0.36, 1) backwards;
     }
 
     /* Tab that was current on the page just left: its pill and colour fade out where they are */
@@ -6520,22 +6667,18 @@ html.lite .gallery-placeholder {
         animation: bottomNavPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both;
     }
 
-    .bottom-nav-item:active .bottom-nav-icon {
-        transform: scale(0.88);
+    .bottom-nav-item:active {
+        transform: scale(0.94);
     }
 
     .bottom-nav-item:not(.is-active):active .bottom-nav-pill {
-        opacity: 0.6;
-        transform: scaleX(0.85);
+        opacity: 0.55;
+        transform: scale(0.92);
     }
 
     .bottom-nav-item:focus-visible {
-        outline: none;
-    }
-
-    .bottom-nav-item:focus-visible .bottom-nav-icon {
         outline: 2px solid var(--primary-light);
-        outline-offset: 2px;
+        outline-offset: -3px;
         border-radius: var(--radius-full);
     }
 
@@ -6550,6 +6693,8 @@ html.lite .gallery-placeholder {
     body.search-open .bottom-nav {
         z-index: 1150;
         transform: none;
+        opacity: 1;
+        pointer-events: auto;
     }
 
     .bottom-nav-search.is-open {
@@ -6579,17 +6724,17 @@ html.lite .gallery-placeholder {
 
     body.search-open .bottom-nav-item.is-active .bottom-nav-pill {
         opacity: 0;
-        transform: scaleX(0.5);
+        transform: scale(0.86);
     }
 
-    /* Search panel stops above the bar */
+    /* Search panel stops above the floating dock */
     .search-modal {
-        padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 0.75rem);
+        padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 1.5rem);
     }
 
     .search-panel {
-        max-height: calc(100vh - var(--bottom-nav-h) - 1.5rem);
-        max-height: calc(100dvh - var(--bottom-nav-h) - env(safe-area-inset-bottom, 0px) - 1.5rem);
+        max-height: calc(100vh - var(--bottom-nav-h) - 2.25rem);
+        max-height: calc(100dvh - var(--bottom-nav-h) - env(safe-area-inset-bottom, 0px) - 2.25rem);
     }
 
     /* Page change (WhatsApp-style): the bar and its pill stay put instead of sliding or cross-fading.
@@ -6607,7 +6752,7 @@ html.lite .gallery-placeholder {
 @keyframes bottomNavPillIn {
     from {
         opacity: 0;
-        transform: scaleX(0.4);
+        transform: scale(0.86);
     }
 }
 
@@ -6619,7 +6764,7 @@ html.lite .gallery-placeholder {
 
     to {
         opacity: 0;
-        transform: scaleX(0.6);
+        transform: scale(0.88);
     }
 }
 
