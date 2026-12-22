@@ -848,7 +848,7 @@ html.theme-switching body {
     justify-content: center;
     gap: 8px;
     padding: 12px 26px;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-full);
     font-family: inherit;
     font-size: 0.95rem;
     font-weight: 600;
@@ -887,7 +887,7 @@ html.theme-switching body {
 .btn-sm {
     padding: 6px 14px;
     font-size: 0.85rem;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-full);
 }
 
 /* Stat Cards Banner */
@@ -1082,6 +1082,10 @@ section:has(.calendar-dropdown.is-open),
 .calendar-dropdown {
     position: relative;
     display: inline-flex;
+}
+
+.calendar-dropdown[hidden] {
+    display: none;
 }
 
 .calendar-caret {
@@ -2808,7 +2812,7 @@ a.resource-btn.resource-btn-primary:hover i {
     padding: 8px 16px;
     background: var(--bg-surface);
     border: 1px solid var(--glass-border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-full);
     font-size: 0.85rem;
     font-weight: 500;
     color: var(--text-main);
@@ -3563,18 +3567,27 @@ span.resource-btn:hover {
     transform: none;
 }
 
-/* Session photo in the Next Talk card: a 4:3 photo (cropped from the portrait original) with a short
-   caption beside it; clicking the photo opens it in full. Phones show the full portrait photo only. */
+/* Session photo in a talk card: a compact photo card floated to the top right, caption under the photo,
+   with the abstract flowing on the left. Clicking the photo opens it in full. Phones stack it above the text. */
 .session-photo {
-    display: grid;
-    grid-template-columns: minmax(0, 20rem) 1fr;
-    align-items: center;
-    gap: 1rem 1.5rem;
-    margin: 0 0 1.5rem;
+    float: right;
+    width: min(320px, 38%);
+    margin: 0.25rem 0 1rem 1.75rem;
     padding: 0.35rem;
     background: var(--bg-card);
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-md);
+}
+
+/* The bordered abstract box sits beside the float instead of running underneath it */
+.featured-card > .session-photo ~ .abstract-box {
+    display: flow-root;
+}
+
+/* Links row and "Show less" bar start below the photo */
+.session-photo ~ .resource-links,
+.session-photo ~ .drawer-collapse {
+    clear: both;
 }
 
 .session-photo .talk-poster-img {
@@ -3588,8 +3601,8 @@ span.resource-btn:hover {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.35rem;
-    padding: 0.5rem 1rem 0.5rem 0;
+    gap: 0.3rem;
+    padding: 0.7rem 0.65rem 0.45rem;
 }
 
 .session-photo-label {
@@ -3603,7 +3616,10 @@ span.resource-btn:hover {
 
 .session-photo-text p {
     color: var(--text-main);
+    font-size: 0.9rem;
     font-weight: 500;
+    line-height: 1.45;
+    text-align: left;
 }
 
 .session-photo-text .nowrap {
@@ -3632,10 +3648,16 @@ span.resource-btn:hover {
 }
 
 /* Phones: just the photo, uncropped in its own portrait shape (no caption) */
-@media (max-width: 600px) {
+@media (max-width: 700px) {
     .session-photo {
-        grid-template-columns: 1fr;
+        float: none;
+        width: 100%;
+        max-width: 360px;
+        margin: 0 auto 1.25rem;
     }
+}
+
+@media (max-width: 600px) {
 
     .session-photo .talk-poster-img {
         aspect-ratio: auto;
@@ -4750,7 +4772,7 @@ span.resource-btn:hover {
         line-height: 1.4;
         word-break: break-word;
         white-space: normal;
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius-full);
     }
 
     /* Lightbox Modal: compact caption so the photo keeps most of the screen */

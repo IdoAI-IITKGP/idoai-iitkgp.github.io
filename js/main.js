@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initSearchAndFilter();
     initLightbox();
     initCountdown();
+    initTalkHeading();
     initCalendarButtons();
     initCounterAnimation();
     initScrollEffects();
@@ -1335,6 +1336,19 @@ function initCountdown() {
 
     timerId = setInterval(updateTimer, 1000);
     updateTimer();
+}
+
+/* Spotlight heading follows the talk's start time: "Upcoming Talk" before it, "Latest Talk" after,
+   and the Add-to-Calendar menu is hidden once the talk has started */
+function initTalkHeading() {
+    document.querySelectorAll('.featured-card .calendar-dropdown[data-cal-start]').forEach(dd => {
+        const start = new Date(dd.dataset.calStart);
+        if (isNaN(start.getTime())) return;
+        const past = start.getTime() <= Date.now();
+        const label = dd.closest('section')?.querySelector('.talk-heading-label');
+        if (label) label.textContent = past ? 'Latest Talk' : 'Upcoming Talk';
+        dd.hidden = past;
+    });
 }
 
 /* ==========================================================================

@@ -59,7 +59,7 @@
         rel="stylesheet">
 
     <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
 
     <!-- Stylesheet -->
     <link rel="stylesheet" href="style.css">
@@ -145,16 +145,16 @@
                 </h1>
                 <p class="hero-description">
                     Join us every <strong>Tuesday from 5 PM to 6 PM IST</strong> at the CRR Classroom, <a
-                        href="https://ai.iitkgp.ac.in" target="_blank">Department of Artificial
+                        href="https://ai.iitkgp.ac.in" target="_blank" rel="noopener noreferrer">Department of Artificial
                         Intelligence (DoAI)</a>, <a href="https://iitkgp.ac.in"
-                        target="_blank">IIT Kharagpur</a> for interactive research discussions.
+                        target="_blank" rel="noopener noreferrer">IIT Kharagpur</a> for interactive research discussions.
                 </p>
 
                 <div class="hero-buttons">
                     <a href="events.html" class="btn btn-primary">
                         <i class="fa-solid fa-calendar-check"></i> View Current Talk & Events
                     </a>
-                    <a href="https://forms.gle/89a4wQrrdy2YnLNX6" target="_blank" class="btn btn-secondary">
+                    <a href="https://forms.gle/89a4wQrrdy2YnLNX6" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
                         <i class="fa-solid fa-paper-plane" style="color: var(--primary-light);"></i> Propose a Talk /
                         Speaker Form
                     </a>
@@ -162,9 +162,9 @@
             </div>
         </section>
 
-        <!-- Upcoming Talk Spotlight (shows the latest talk instead when no next talk is finalized) -->
+        <!-- Talk Spotlight: heading reads "Upcoming Talk" before the talk starts and "Latest Talk" after (set from data-cal-start) -->
         <section class="featured-section container">
-            <h2 class="section-title" style="margin-bottom: 1.5rem;"><i class="fa-solid fa-microphone-lines" aria-hidden="true"></i> Upcoming Talk</h2>
+            <h2 class="section-title" style="margin-bottom: 1.5rem;"><i class="fa-solid fa-microphone-lines" aria-hidden="true"></i> <span class="talk-heading-label">Latest Talk</span></h2>
             <!-- <p class="section-subtitle">Upcoming departmental talk details</p> -->
 
             <div class="featured-card">
@@ -203,6 +203,24 @@
                         LLM-powered AI tutors through three lenses: Vision, Science (evaluation framework and
                         benchmark), and Systems (AITutor-EvalKit), toward achieving 2-Sigma learning at scale.
                     </p>
+                </div>
+
+                <!-- Photos from the session: open full size on click -->
+                <div class="session-photo-pair">
+                    <div class="talk-poster-preview lightbox-trigger" data-caption="Group photo with Dr. Kaushal Kumar Maurya &bull; 17 Dec 2026">
+                        <img src="gallery_image/kaushal-maurya_1.jpeg" loading="lazy" decoding="async" width="1600" height="1200"
+                            alt="Group photo with Dr. Kaushal Kumar Maurya after his talk, CRR Board Room, IIT Kharagpur, 17 Dec 2026" class="talk-poster-img" style="object-position: 50% 50%;">
+                        <div class="poster-overlay">
+                            <span><i class="fa-solid fa-magnifying-glass-plus"></i> Click to enlarge</span>
+                        </div>
+                    </div>
+                    <div class="talk-poster-preview lightbox-trigger" data-caption="Memento presented to Dr. Kaushal Kumar Maurya &bull; 17 Dec 2026">
+                        <img src="gallery_image/kaushal-maurya_2.jpeg" loading="lazy" decoding="async" width="1200" height="1600"
+                            alt="Memento presented to Dr. Kaushal Kumar Maurya, CRR Board Room, IIT Kharagpur, 17 Dec 2026" class="talk-poster-img" style="object-position: 50% 45%;">
+                        <div class="poster-overlay">
+                            <span><i class="fa-solid fa-magnifying-glass-plus"></i> Click to enlarge</span>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="featured-footer">
@@ -248,6 +266,9 @@
                         <a href="https://kaushal0494.github.io/" target="_blank" rel="noopener noreferrer"
                             class="btn btn-secondary btn-sm">
                             <i class="fa-solid fa-circle-user"></i> Speaker Profile
+                        </a>
+                        <a href="gallery.html?event=event-aitutor-2026" class="btn btn-secondary btn-sm">
+                            <i class="fa-solid fa-images" aria-hidden="true"></i> Photos
                         </a>
                     </div>
                 </div>
@@ -353,7 +374,7 @@
                                     <div class="talk-slide-actions">
                                         <a href="events.html#talk-6-oct-2026-medical-computer-vision-for-the-clinic-gallbladd"
                                             class="btn btn-primary btn-sm">Talk details <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-                                        <a href="content/soumen_ai_talk.pdf" target="_blank" class="btn btn-sm talk-slide-btn">
+                                        <a href="content/soumen_ai_talk.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-sm talk-slide-btn">
                                             <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Slides</a>
                                         <a href="gallery.html?event=event-medcv-2026" class="btn btn-sm talk-slide-btn">
                                             <i class="fa-solid fa-images" aria-hidden="true"></i> Photos</a>
@@ -406,7 +427,7 @@
                             hosted by the <strong>Department of Artificial Intelligence, IIT Kharagpur</strong>.
                         </p>
                         <div class="about-action">
-                            <a href="https://forms.gle/89a4wQrrdy2YnLNX6" target="_blank" class="btn btn-primary">
+                            <a href="https://forms.gle/89a4wQrrdy2YnLNX6" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
                                 <i class="fa-solid fa-lightbulb"></i> Submit Speaker Proposal Form
                             </a>
                             <a href="contact.html" class="btn btn-secondary">

@@ -58,7 +58,7 @@
         rel="stylesheet">
 
     <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
 
     <!-- Stylesheet -->
     <link rel="stylesheet" href="style.css">
@@ -164,7 +164,7 @@
             <div
                 style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap;">
                 <div>
-                    <h2 class="section-title"><i class="fa-solid fa-microphone-lines" aria-hidden="true"></i> Upcoming Talk</h2>
+                    <h2 class="section-title"><i class="fa-solid fa-microphone-lines" aria-hidden="true"></i> <span class="talk-heading-label">Latest Talk</span></h2>
                     <!-- <p class="section-subtitle">Upcoming talk details</p> -->
                 </div>
                 <!-- <span class="event-tag"
@@ -192,6 +192,24 @@
                         <div class="presenter-role">Assistant Professor of Computer Science and Artificial Intelligence, <a
                                 href="https://abudhabi.iitd.ac.in/" target="_blank" rel="noopener noreferrer"
                                 title="IIT Delhi Abu Dhabi">IIT Delhi Abu Dhabi (IITD-AD)</a></div>
+                    </div>
+                </div>
+
+                <!-- Photo from the session: opens full size on click; the link shows the rest in the gallery -->
+                <div class="session-photo">
+                    <div class="talk-poster-preview lightbox-trigger" data-caption="Group photo with Dr. Kaushal Kumar Maurya &bull; 17 Dec 2026">
+                        <img src="gallery_image/kaushal-maurya_1.jpeg" loading="lazy" decoding="async" width="1600" height="1200"
+                            alt="Group photo with Dr. Kaushal Kumar Maurya after his talk &ldquo;Towards the 2-Sigma AI Tutor: Evaluating Pedagogical Capabilities of AI Tutors&rdquo;, CRR Board Room, IIT Kharagpur, 17 Dec 2026"
+                            class="talk-poster-img">
+                        <div class="poster-overlay">
+                            <span><i class="fa-solid fa-magnifying-glass-plus"></i> Click to enlarge</span>
+                        </div>
+                    </div>
+                    <div class="session-photo-text">
+                        <span class="session-photo-label"><i class="fa-solid fa-camera" aria-hidden="true"></i> From the session</span>
+                        <p>Group photo with Dr. Kaushal Kumar Maurya <span class="nowrap">&bull; 17 Dec 2026</span></p>
+                        <a href="gallery.html?event=event-aitutor-2026" class="session-photo-link">View in gallery <i
+                                class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                     </div>
                 </div>
 
@@ -499,9 +517,9 @@
                                     deployable medical computer vision systems from the ground up.</p>
                             </div>
                             <div class="resource-links">
-                                <a href="content/soumen_ai_talk.pdf" target="_blank" class="resource-btn">
+                                <a href="content/soumen_ai_talk.pdf" target="_blank" rel="noopener noreferrer" class="resource-btn">
                                     <i class="fa-solid fa-file-pdf" style="color: #f59e0b;"></i>
-                                    Download Slides (.pdf)
+                                    Slides
                                 </a>
                                 <a href="gallery.html?event=event-medcv-2026" class="resource-btn">
                                     <i class="fa-solid fa-images" style="color:var(--primary);"></i> Event Photos
@@ -570,9 +588,9 @@
                                 </p>
                             </div>
                             <div class="resource-links">
-                                <a href="content/MMMR_ICML_2026.pdf" target="_blank" class="resource-btn">
+                                <a href="content/MMMR_ICML_2026.pdf" target="_blank" rel="noopener noreferrer" class="resource-btn">
                                     <i class="fa-solid fa-file-pdf" style="color: #f59e0b;"></i>
-                                    Download Slides (.pdf)
+                                    Slides
                                 </a>
                                 <a href="gallery.html?event=event-esg-2026" class="resource-btn">
                                     <i class="fa-solid fa-images" style="color:var(--primary);"></i> Event Photos
@@ -1325,7 +1343,7 @@
                                     plague the current algorithmic decision-making world.</p>
                             </div>
                             <div class="resource-links">
-                                <a href="https://dl.acm.org/doi/pdf/10.1145/3457607" target="_blank"
+                                <a href="https://dl.acm.org/doi/pdf/10.1145/3457607" target="_blank" rel="noopener noreferrer"
                                     class="resource-btn">
                                     <i class="fa-solid fa-file-pdf" style="color: #f59e0b;"></i> ACM Digital Library
                                     Source Material (PDF)
@@ -1506,13 +1524,13 @@
                                     <i class="fa-solid fa-file-powerpoint" style="color: #ef4444;"></i> Download
                                     Presentation (.pptx)
                                 </a>
-                                <a href="https://arxiv.org/abs/1803.03635" target="_blank" class="resource-btn">
+                                <a href="https://arxiv.org/abs/1803.03635" target="_blank" rel="noopener noreferrer" class="resource-btn">
                                     <i class="fa-solid fa-arrow-up-right-from-square"></i> Paper 1 (ArXiv)
                                 </a>
-                                <a href="https://arxiv.org/abs/1903.01611v1" target="_blank" class="resource-btn">
+                                <a href="https://arxiv.org/abs/1903.01611v1" target="_blank" rel="noopener noreferrer" class="resource-btn">
                                     <i class="fa-solid fa-arrow-up-right-from-square"></i> Paper 2 (ArXiv)
                                 </a>
-                                <a href="https://arxiv.org/abs/2010.03533" target="_blank" class="resource-btn">
+                                <a href="https://arxiv.org/abs/2010.03533" target="_blank" rel="noopener noreferrer" class="resource-btn">
                                     <i class="fa-solid fa-arrow-up-right-from-square"></i> Paper 3 (ArXiv)
                                 </a>
                                 <a href="https://scholar.google.com/citations?user=JXtUy6QAAAAJ&hl=en" target="_blank"
