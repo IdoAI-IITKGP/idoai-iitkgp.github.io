@@ -380,7 +380,7 @@ a:hover {
 
 .nav-link:not(.active):hover,
 .nav-link:not(.active):focus-visible {
-    color: var(--text-main);
+    color: var(--brand-text);
     background: transparent;
     box-shadow: none;
 }
@@ -407,31 +407,7 @@ a:hover {
     border-color: rgba(var(--primary-rgb), 0.28);
 }
 
-/* Droplet that flows to the tab under the mouse (initNavLiquid in js/main.js) */
-.nav-drop {
-    display: none;
-}
-
 @media (min-width: 769px) {
-    .nav-drop {
-        display: block;
-        position: absolute;
-        top: 4px;
-        bottom: 4px;
-        left: 0;
-        border-radius: var(--radius-full);
-        background: color-mix(in srgb, var(--primary-light) 15%, transparent);
-        box-shadow: inset 0 1px 0 var(--glass-highlight);
-        opacity: 0;
-        pointer-events: none;
-        will-change: transform;
-        transition: opacity 0.3s ease;
-    }
-
-    .nav-drop.on {
-        opacity: 1;
-    }
-
     /* Equal side columns keep the tabs in the true middle, whatever the logo and buttons measure */
     .nav-container {
         display: grid;
@@ -559,19 +535,49 @@ html.layout-swap .bottom-nav {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background-color 0.4s ease, border-color var(--transition-fast),
-        transform var(--transition-fast), box-shadow var(--transition-fast);
+    transition: background-color 0.4s ease, border-color 0.3s ease, transform 0.3s var(--ease-out-expo);
 }
 
-/* Hover: the round frame stays in place (only its border and glow change); the icon inside does the moving */
-.theme-toggle-btn:hover {
-    background: var(--bg-card-hover);
-    border-color: var(--primary);
-    box-shadow: var(--glow-shadow);
+/* Header buttons (search and theme), hover: the frame stays put while a soft tint opens out from the
+   centre and the icon inside moves. Only transform and opacity animate the tint, so it stays smooth. */
+.search-trigger::before,
+.theme-toggle-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--primary-light) 18%, transparent);
+    opacity: 0;
+    transform: scale(0.55);
+    transition: opacity 0.3s ease, transform 0.5s var(--ease-out-expo);
 }
 
+@media (hover: hover) {
+    .search-trigger:hover,
+    .theme-toggle-btn:hover {
+        border-color: color-mix(in srgb, var(--primary-light) 45%, transparent);
+    }
+
+    .search-trigger:hover::before,
+    .theme-toggle-btn:hover::before {
+        opacity: 1;
+        transform: none;
+    }
+
+    .search-trigger:hover i {
+        color: var(--primary-light);
+        transform: scale(1.14) rotate(-10deg);
+    }
+
+    .search-trigger:hover .search-trigger-label {
+        color: var(--text-main);
+    }
+}
+
+.search-trigger:active,
 .theme-toggle-btn:active {
-    transform: scale(0.94);
+    transform: scale(0.96);
 }
 
 .theme-icon-sun,
@@ -626,11 +632,11 @@ html.layout-swap .bottom-nav {
 
 /* Hover: the sun's rays slowly turn, the moon tilts */
 .theme-toggle-btn:hover .theme-icon-sun .sun-rays {
-    transform: rotate(45deg);
+    transform: rotate(45deg) scale(1.08);
 }
 
 [data-theme="light"] .theme-toggle-btn:hover .theme-icon-moon {
-    transform: rotate(-18deg) scale(1);
+    transform: rotate(-18deg) scale(1.1);
 }
 
 /* While the theme changes, colours fade instead of snapping (class added for ~0.5s by js/main.js).
@@ -5108,17 +5114,14 @@ span.resource-btn:hover {
     cursor: pointer;
     font: inherit;
     font-size: 0.9rem;
-    transition: all var(--transition-fast);
+    position: relative;
+    isolation: isolate;
+    transition: border-color 0.3s ease, transform 0.3s var(--ease-out-expo);
 }
 
 .search-trigger i {
     font-size: 1.05rem;
-}
-
-.search-trigger:hover {
-    border-color: var(--primary);
-    box-shadow: var(--glow-shadow);
-    transform: translateY(-2px);
+    transition: color 0.3s ease, transform 0.5s var(--ease-out-expo);
 }
 
 .search-trigger-label,
@@ -5157,6 +5160,7 @@ span.resource-btn:hover {
     .search-trigger-label {
         display: inline;
         color: var(--text-muted);
+        transition: color 0.3s ease;
     }
 
     .search-trigger-kbd {
@@ -5170,7 +5174,7 @@ body.search-open {
 }
 
 /* The dimmer has no blur or opacity fade of its own: either would stop the glass inside it
-   from blurring the page behind. The faint page blur sits on ::before instead. */
+   from blurring the page behind. */
 .search-modal {
     --search-glass: color-mix(in srgb, var(--nav-solid) 66%, transparent);
     --search-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.55);
@@ -5190,21 +5194,6 @@ body.search-open {
     background: rgba(10, 7, 26, 0.5);
     visibility: visible;
     transition: background 0.35s ease, visibility 0s;
-}
-
-.search-modal::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    -webkit-backdrop-filter: blur(2px);
-    backdrop-filter: blur(2px);
-    opacity: 0;
-    transition: opacity 0.25s ease;
-}
-
-.search-modal.open::before {
-    opacity: 1;
 }
 
 [data-theme="light"] .search-modal {
@@ -5273,31 +5262,6 @@ body.search-open {
 
 .search-sheet.resizing .search-body {
     overflow-y: hidden;
-}
-
-/* Edge light around the rim, under the mouse. */
-/* Without mask support the light would fill the whole panel instead of its rim */
-@supports (mask-composite: exclude) {
-    .search-rim {
-        position: absolute;
-        inset: 0;
-        z-index: 2;
-        padding: 1.5px;
-        border-radius: inherit;
-        background: radial-gradient(220px circle at var(--mx, -300px) var(--my, -300px),
-                color-mix(in srgb, var(--primary-light) 60%, transparent), transparent);
-        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-        -webkit-mask-composite: xor;
-        mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.4s ease;
-    }
-
-    .search-field:hover .search-rim,
-    .search-sheet:hover .search-rim {
-        opacity: 1;
-    }
 }
 
 /* Search bar */
@@ -5449,24 +5413,9 @@ body.search-open {
     background: rgba(255, 248, 232, 0.075);
     opacity: 0;
     pointer-events: none;
+    contain: strict;
     will-change: transform;
     transition: opacity 0.2s ease;
-}
-
-/* Soft light inside the highlight, under the mouse */
-.search-glow::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: radial-gradient(200px circle at var(--mx, -300px) var(--my, -300px),
-            color-mix(in srgb, var(--primary-light) 16%, transparent), transparent);
-    opacity: 0;
-    transition: opacity 0.4s ease;
-}
-
-.search-sheet:hover .search-glow::before {
-    opacity: 1;
 }
 
 .search-glow.on {
@@ -5475,7 +5424,6 @@ body.search-open {
 
 [data-theme="light"] .search-glow {
     background: #ffffff;
-    box-shadow: 0 6px 18px -12px rgba(90, 55, 20, 0.35);
 }
 
 .search-status {
@@ -5828,9 +5776,17 @@ body.search-open {
     border-radius: var(--radius-md);
     animation: searchItemIn 0.4s var(--ease-out-expo) backwards;
     animation-delay: calc(var(--i) * 35ms);
-    transition: opacity 0.2s ease, max-height 0.25s ease;
+    transition: background 0.15s ease, opacity 0.2s ease, max-height 0.25s ease;
 }
 
+
+.search-history-item.active {
+    background: rgba(255, 248, 232, 0.075);
+}
+
+[data-theme="light"] .search-history-item.active {
+    background: #ffffff;
+}
 
 .search-history-run {
     flex: 1;
@@ -6599,7 +6555,6 @@ html.lite .not-found-orb::after {
 /* Lighter build for low-end devices (html.lite is set by js/main.js):
    blur is the most expensive effect on weak GPUs, so swap it for solid backgrounds */
 html.lite .site-header,
-html.lite .search-modal::before,
 html.lite .search-field,
 html.lite .search-sheet,
 html.lite .lightbox-modal,

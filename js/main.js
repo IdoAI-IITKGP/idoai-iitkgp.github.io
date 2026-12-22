@@ -6,7 +6,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     initThemeToggle();
     initMobileNav();
-    initNavLiquid();
     protectPhotos();
     initBottomNav();
     initAccordions();
@@ -224,7 +223,7 @@ function initMobileNav() {
     }
 })();
 
-/* Liquid pill used by the header tabs and the search results. Each end of the pill is its own spring
+/* Liquid pill behind the search results' highlight. Each end of the pill is its own spring
    and the end in front is quicker, so the pill stretches as it sets off and gathers itself on arrival.
    A new target mid-way keeps the current speed, so quick mouse moves stay smooth.
    draw(start, end, stretch): stretch is 0 at rest and grows with how far the pill is pulled out. */
@@ -273,36 +272,6 @@ function liquidPill(draw) {
             raf = requestAnimationFrame(step);
         }
     };
-}
-
-/* Header tabs: a droplet leaves the active tab, flows to the tab under the mouse, and returns */
-function initNavLiquid() {
-    const menu = document.getElementById('nav-menu');
-    if (!menu || prefersReducedMotion || isLiteMode) return;
-    const drop = document.createElement('li');
-    drop.className = 'nav-drop';
-    drop.setAttribute('aria-hidden', 'true');
-    menu.appendChild(drop);
-
-    const pill = liquidPill((start, end, stretch) => {
-        drop.style.width = `${end - start}px`;
-        drop.style.transform = `translateX(${start}px) scaleY(${1 - Math.min(0.14, stretch * 0.16)})`;
-    });
-    const span = (link) => [link.offsetLeft, link.offsetLeft + link.offsetWidth];
-    const home = () => menu.querySelector('.nav-link.active');
-
-    menu.addEventListener('pointerover', (e) => {
-        const link = e.target.closest('.nav-link');
-        if (!link || e.pointerType !== 'mouse' || window.innerWidth < 769) return;
-        if (!drop.classList.contains('on')) pill.jump(...span(home() || link));
-        drop.classList.add('on');
-        pill.flow(...span(link));
-    });
-    menu.addEventListener('pointerleave', () => {
-        if (!drop.classList.contains('on')) return;
-        drop.classList.remove('on');
-        if (home()) pill.flow(...span(home()));
-    });
 }
 
 /* Photos can't be dragged out, and the right-click menu (open in new tab, save) is off on them.
@@ -2328,7 +2297,6 @@ function initSiteSearch() {
     let debounce = null;
     let lastFocused = null;
     let sheetAnim = null;
-    let pointer = null; // last mouse position, measured inside the scrolling list
 
     // Phone bottom bar: the middle Search tab opens and closes the same panel
     const bottomNav = document.querySelector('.bottom-nav');
@@ -2404,31 +2372,22 @@ function initSiteSearch() {
     // Arrow keys move through results, or through recent searches when the box is empty
     const navigable = () => list.querySelectorAll('.search-result, .search-history-item:not(.removing)');
 
-    /* One shared highlight flows between rows (liquidPill). It appears on the spot when none is showing. */
-    let glowTop = 0;
+    /* One shared highlight flows between rows (liquidPill). It appears on the spot when none is showing.
+       Recent searches use a plain highlight instead (.search-history-item.active in style.css). */
     const glowPill = liquidPill((start, end, stretch) => {
-        glowTop = start;
         glow.style.height = `${end - start}px`;
         glow.style.transform = `translateY(${start}px) scaleX(${1 - Math.min(0.015, stretch * 0.03)})`;
-        lightGlow();
     });
 
     function placeGlow() {
         const item = navigable()[active];
-        if (!item) { glow.classList.remove('on'); return; }
+        if (!item?.classList.contains('search-result')) { glow.classList.remove('on'); return; }
         let top = 0;
         for (let el = item; el && el !== body; el = el.offsetParent) top += el.offsetTop;
         const showing = getComputedStyle(glow).opacity > 0.1; // also true while it is still fading out
         const move = showing && !prefersReducedMotion && !isLiteMode ? glowPill.flow : glowPill.jump;
         move(top, top + item.offsetHeight);
         glow.classList.add('on');
-    }
-
-    /* Soft light inside the highlight, under the mouse */
-    function lightGlow() {
-        if (!pointer) return;
-        glow.style.setProperty('--mx', `${pointer.x}px`);
-        glow.style.setProperty('--my', `${pointer.y - glowTop}px`);
     }
 
     function setActive(i, scroll = true) {
@@ -2659,29 +2618,6 @@ function initSiteSearch() {
         if (active !== i) setActive(i, false);
     });
     sheet.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') clearSoon(); });
-
-    // Liquid light: the rim of the bar and sheet catches light near the mouse. The position is set on
-    // the rim itself, so moving the mouse never restyles the results.
-    if (!prefersReducedMotion && !isLiteMode) {
-        [field, sheet].forEach(glass => {
-            const rim = document.createElement('span');
-            rim.className = 'search-rim';
-            glass.appendChild(rim);
-            glass.addEventListener('pointermove', (e) => {
-                if (e.pointerType !== 'mouse') return;
-                const box = glass.getBoundingClientRect();
-                const x = e.clientX - box.left;
-                const y = e.clientY - box.top;
-                if (glass === sheet) {
-                    pointer = { x: x - glow.offsetLeft, y: y + body.scrollTop };
-                    lightGlow();
-                }
-                rim.style.setProperty('--mx', `${x}px`);
-                rim.style.setProperty('--my', `${y}px`);
-            });
-        });
-        sheet.addEventListener('pointerleave', () => { pointer = null; });
-    }
 
     list.addEventListener('click', (e) => {
         const removeBtn = e.target.closest('.search-history-remove');
