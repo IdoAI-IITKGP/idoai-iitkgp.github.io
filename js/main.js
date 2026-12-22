@@ -2202,14 +2202,17 @@ function initSiteSearch() {
                     class="fa-solid fa-xmark" aria-hidden="true"></i></button>
                 <span class="search-progress" aria-hidden="true"></span>
             </div>
-            <div class="search-body">
-                <div class="search-status" aria-live="polite"></div>
-                <ul id="search-results" class="search-results" role="listbox" aria-label="Search results"></ul>
-            </div>
-            <div class="search-footer" aria-hidden="true">
-                <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
-                <span><kbd>Enter</kbd> open</span>
-                <span><kbd>Esc</kbd> close</span>
+            <div class="search-sheet">
+                <div class="search-body">
+                    <span class="search-glow" aria-hidden="true"></span>
+                    <div class="search-status" aria-live="polite"></div>
+                    <ul id="search-results" class="search-results" role="listbox" aria-label="Search results"></ul>
+                </div>
+                <div class="search-footer" aria-hidden="true">
+                    <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+                    <span><kbd>Enter</kbd> open</span>
+                    <span><kbd>Esc</kbd> close</span>
+                </div>
             </div>
         </div>`;
     document.body.appendChild(modal);
@@ -2217,6 +2220,9 @@ function initSiteSearch() {
     const panel = modal.querySelector('.search-panel');
     const input = modal.querySelector('.search-input-global');
     const field = modal.querySelector('.search-field');
+    const sheet = modal.querySelector('.search-sheet');
+    const body = modal.querySelector('.search-body');
+    const glow = modal.querySelector('.search-glow');
     const status = modal.querySelector('.search-status');
     const list = modal.querySelector('.search-results');
     const closeBtn = modal.querySelector('.search-close');
@@ -2227,6 +2233,10 @@ function initSiteSearch() {
     let active = -1;
     let debounce = null;
     let lastFocused = null;
+    let sheetAnim = null;
+    let glowAnim = null;
+    let glowTop = 0;
+    let pointer = null; // last mouse position over the sheet
 
     // Phone bottom bar: the middle Search tab opens and closes the same panel
     const bottomNav = document.querySelector('.bottom-nav');
@@ -2248,11 +2258,11 @@ function initSiteSearch() {
             document.getElementById('mobile-menu-toggle')?.click();
         }
         lastFocused = document.activeElement;
+        input.value = '';
+        renderIdle();
         modal.classList.add('open');
         document.body.classList.add('search-open');
         setTabOpen(true);
-        input.value = '';
-        renderIdle();
         setTimeout(() => input.focus(), 30);
         loadIndex();
     }
@@ -2265,20 +2275,96 @@ function initSiteSearch() {
         if (lastFocused) lastFocused.focus();
     }
 
+    /* Swaps the sheet's content fluidly: rows that stay glide to their new place, new rows fade in,
+       and the sheet eases to its new height */
+    function morph(update) {
+        if (prefersReducedMotion || isLiteMode || !modal.classList.contains('open')) {
+            update();
+            body.scrollTop = 0;
+            placeGlow();
+            return;
+        }
+        const keyed = () => list.querySelectorAll('[data-key]');
+        const before = new Map([...keyed()].map(el =>
+            [el.dataset.key, { top: el.getBoundingClientRect().top, opacity: getComputedStyle(el).opacity }]));
+        const from = sheet.offsetHeight;
+        sheetAnim?.cancel();
+        update();
+        body.scrollTop = 0;
+        placeGlow();
+
+        const timing = { duration: 380, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' };
+        const kept = [...keyed()].filter(el => before.has(el.dataset.key));
+        kept.forEach(el => el.classList.add('kept'));
+        const tops = kept.map(el => el.getBoundingClientRect().top);
+        const to = sheet.offsetHeight;
+        kept.forEach((el, i) => {
+            const old = before.get(el.dataset.key);
+            if (old.top === tops[i] && old.opacity === '1') return;
+            el.animate([{ transform: `translateY(${old.top - tops[i]}px)`, opacity: old.opacity }, { transform: 'none', opacity: 1 }], timing);
+        });
+        sheet.classList.toggle('resizing', from !== to);
+        if (from === to) return;
+        const anim = sheetAnim = sheet.animate([{ height: `${from}px` }, { height: `${to}px` }], timing);
+        anim.onfinish = () => { if (sheetAnim === anim) sheet.classList.remove('resizing'); };
+    }
+
     // Arrow keys move through results, or through recent searches when the box is empty
     const navigable = () => list.querySelectorAll('.search-result, .search-history-item:not(.removing)');
 
-    function setActive(i) {
+    /* One shared highlight flows to the active row like a droplet: it stretches across both rows,
+       then settles on the new one. It fades in on the spot when none was lit. */
+    function placeGlow() {
+        const item = navigable()[active];
+        if (!item) { glow.classList.remove('on'); return; }
+        let top = 0;
+        for (let el = item; el && el !== body; el = el.offsetParent) top += el.offsetTop;
+        const height = item.offsetHeight;
+        const rect = glow.getBoundingClientRect();
+        const from = { top: rect.top - body.getBoundingClientRect().top + body.scrollTop, height: rect.height };
+        const flows = glow.classList.contains('on') && top !== glowTop && !prefersReducedMotion && !isLiteMode;
+        glowTop = top;
+        glowAnim?.cancel();
+        glow.style.transform = `translateY(${top}px)`;
+        glow.style.height = `${height}px`;
+        glow.classList.add('on');
+        lightGlow();
+        if (!flows) return;
+
+        const frame = (y, h, squeeze) => ({ transform: `translateY(${y}px) scaleX(${squeeze})`, height: `${h}px` });
+        const upper = Math.min(from.top, top);
+        const span = Math.max(from.top + from.height, top + height) - upper;
+        const frames = [frame(from.top, from.height, 1), frame(top, height, 1.008), frame(top, height, 1)];
+        frames[1].offset = 0.72;
+        // Far jumps (last row to first) glide without the stretch, which would cover the whole list
+        if (span < 340) frames.splice(1, 0, { ...frame(upper, span, 0.965), offset: 0.3 });
+        glowAnim = glow.animate(frames.map(f => ({ ...f, easing: 'cubic-bezier(0.33, 0, 0.2, 1)' })), { duration: 480 });
+    }
+
+    /* The highlight leans slightly toward the mouse and carries a soft light under it */
+    function lightGlow() {
+        if (!pointer) return;
+        const box = body.getBoundingClientRect();
+        const x = pointer.x - box.left - glow.offsetLeft;
+        const y = pointer.y - box.top + body.scrollTop - glowTop;
+        const lean = (pos, size) => Math.max(-1, Math.min(1, (pos / size) * 2 - 1)) || 0;
+        glow.style.setProperty('--mx', `${x}px`);
+        glow.style.setProperty('--my', `${y}px`);
+        glow.style.translate = `${lean(x, glow.offsetWidth) * 3}px ${lean(y, glow.offsetHeight) * 2}px`;
+    }
+
+    function setActive(i, scroll = true) {
         const items = navigable();
         items.forEach(el => el.classList.remove('active'));
         active = items.length ? (i + items.length) % items.length : -1;
         if (active >= 0) {
             items[active].classList.add('active');
             input.setAttribute('aria-activedescendant', items[active].id);
-            items[active].scrollIntoView({ block: 'nearest' });
+            if (scroll) items[active].scrollIntoView({ block: 'nearest' });
         } else {
             input.removeAttribute('aria-activedescendant');
         }
+        placeGlow();
     }
 
     function historyHtml() {
@@ -2318,7 +2404,8 @@ function initSiteSearch() {
             const section = item.closest('.search-history');
             item.remove();
             if (section && !section.querySelector('.search-history-item')) section.remove();
-            setActive(-1);
+            const left = navigable().length;
+            if (active >= 0 || !left) setActive(Math.min(active, left - 1));
         }, prefersReducedMotion ? 0 : 250);
     }
 
@@ -2332,8 +2419,11 @@ function initSiteSearch() {
         results = [];
         active = -1;
         field.classList.remove('is-searching');
-        status.textContent = '';
-        list.innerHTML = `
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+        morph(() => {
+            status.textContent = '';
+            list.innerHTML = `
             ${historyHtml()}
             <li class="search-idle">
                 <div class="search-idle-title">Try searching for</div>
@@ -2348,21 +2438,26 @@ function initSiteSearch() {
                     <a class="search-chip" style="--i:8" href="contact.html#propose"><i class="fa-solid fa-paper-plane"></i> Propose a talk</a>
                 </div>
             </li>`;
+        });
         list.querySelectorAll('button.search-chip').forEach(chip => chip.addEventListener('click', () => runQuery(chip.textContent)));
         list.querySelectorAll('.search-history-item').forEach(item => {
             item.addEventListener('mousemove', () => {
                 const i = [...navigable()].indexOf(item);
-                if (i >= 0 && active !== i) setActive(i);
+                if (i >= 0 && active !== i) setActive(i, false);
             });
         });
     }
 
     function renderSkeleton() {
-        list.innerHTML = Array.from({ length: 3 }, () => `
+        if (list.querySelector('.search-skeleton')) return;
+        morph(() => {
+            status.textContent = '';
+            list.innerHTML = Array.from({ length: 3 }, () => `
             <li class="search-skeleton" aria-hidden="true">
                 <span class="sk sk-icon"></span>
                 <span class="sk-lines"><span class="sk sk-line"></span><span class="sk sk-line short"></span></span>
             </li>`).join('');
+        });
     }
 
     function render(query, partial) {
@@ -2371,7 +2466,7 @@ function initSiteSearch() {
         if (!results.length) {
             status.textContent = 'No results';
             list.innerHTML = `
-                <li class="search-empty">
+                <li class="search-empty" data-key="empty">
                     <span class="search-empty-icon"><i class="fa-regular fa-face-meh-blank"></i></span>
                     <div>No results for “<strong>${escapeHtml(query)}</strong>”</div>
                     <p>Try a speaker name, a topic like “vision”, or a year.</p>
@@ -2387,7 +2482,7 @@ function initSiteSearch() {
             const tokens = r.hits;
             const group = r.here ? 'here' : r.type;
             if (group !== lastType) {
-                html += `<li class="search-group" role="presentation" style="--i:${i}">${r.here ? 'On this page' : SEARCH_TYPES[r.type].label}</li>`;
+                html += `<li class="search-group" role="presentation" data-key="group-${group}" style="--i:${i}">${r.here ? 'On this page' : SEARCH_TYPES[r.type].label}</li>`;
                 lastType = group;
             }
             const meta = [r.speaker, r.meta].filter(Boolean)
@@ -2404,7 +2499,7 @@ function initSiteSearch() {
                         </a>`).join('')}
                 </div>` : '';
             html += `
-                <li class="search-result type-${r.type}" id="search-opt-${i}" role="option" style="--i:${i}">
+                <li class="search-result type-${r.type}" id="search-opt-${i}" role="option" data-key="${escapeHtml(r.url)}" style="--i:${i}">
                     <a href="${r.url}" tabindex="-1">
                         <span class="search-result-icon"><i class="fa-solid ${SEARCH_TYPES[r.type].icon}"></i></span>
                         <span class="search-result-text">
@@ -2418,7 +2513,7 @@ function initSiteSearch() {
         });
         list.innerHTML = html;
         list.querySelectorAll('.search-result').forEach((el, i) => {
-            el.addEventListener('mousemove', () => { if (active !== i) setActive(i); });
+            el.addEventListener('mousemove', () => { if (active !== i) setActive(i, false); });
         });
         setActive(0);
     }
@@ -2428,9 +2523,11 @@ function initSiteSearch() {
         clearTimeout(debounce);
         if (!query) { renderIdle(); return; }
 
-        // Visible "searching" state: spinner in the field and a sweeping bar; skeleton rows while the index loads
-        field.classList.add('is-searching');
-        if (!indexReady) renderSkeleton();
+        // Spinner, sweeping bar and skeleton rows only while the index loads; after that results are immediate
+        if (!indexReady) {
+            field.classList.add('is-searching');
+            renderSkeleton();
+        }
 
         debounce = setTimeout(async () => {
             const index = await loadIndex();
@@ -2438,8 +2535,8 @@ function initSiteSearch() {
             const { items, partial } = searchEntries(index, query);
             results = items;
             field.classList.remove('is-searching');
-            render(query, partial);
-        }, prefersReducedMotion ? 0 : 220);
+            morph(() => render(query, partial));
+        }, 60);
     }
 
     function go(link) {
@@ -2472,6 +2569,21 @@ function initSiteSearch() {
     closeBtn.addEventListener('click', closeSearch);
     modal.addEventListener('mousedown', (e) => { if (e.target === modal) closeSearch(); });
     input.addEventListener('input', runSearch);
+    window.addEventListener('resize', placeGlow);
+
+    // Liquid light: the edge of the bar and sheet catches light near the mouse (style.css reads --mx / --my)
+    if (!prefersReducedMotion && !isLiteMode) {
+        [field, sheet].forEach(glass => glass.addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'mouse') return;
+            const box = glass.getBoundingClientRect();
+            glass.style.setProperty('--mx', `${e.clientX - box.left}px`);
+            glass.style.setProperty('--my', `${e.clientY - box.top}px`);
+            if (glass !== sheet) return;
+            pointer = { x: e.clientX, y: e.clientY };
+            lightGlow();
+        }));
+        sheet.addEventListener('pointerleave', () => { pointer = null; glow.style.translate = ''; });
+    }
 
     list.addEventListener('click', (e) => {
         const removeBtn = e.target.closest('.search-history-remove');
