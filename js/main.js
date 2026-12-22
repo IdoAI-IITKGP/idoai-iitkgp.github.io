@@ -6,6 +6,8 @@
 document.addEventListener('DOMContentLoaded', () => {
     initThemeToggle();
     initMobileNav();
+    initNavLiquid();
+    protectPhotos();
     initBottomNav();
     initAccordions();
     initSearchAndFilter();
@@ -221,6 +223,98 @@ function initMobileNav() {
         runFallback();
     }
 })();
+
+/* Liquid pill used by the header tabs and the search results. Each end of the pill is its own spring
+   and the end in front is quicker, so the pill stretches as it sets off and gathers itself on arrival.
+   A new target mid-way keeps the current speed, so quick mouse moves stay smooth.
+   draw(start, end, stretch): stretch is 0 at rest and grows with how far the pill is pulled out. */
+function liquidPill(draw) {
+    const ends = [{ x: 0, v: 0, to: 0 }, { x: 0, v: 0, to: 0 }];
+    let raf = 0;
+    let last = 0;
+
+    function paint() {
+        const rest = ends[1].to - ends[0].to || 1;
+        draw(ends[0].x, ends[1].x, Math.max(0, (ends[1].x - ends[0].x) / rest - 1));
+    }
+
+    function step(now) {
+        const dt = Math.min(0.032, Math.max(0.001, (now - last) / 1000));
+        last = now;
+        const forward = ends[0].to + ends[1].to > ends[0].x + ends[1].x;
+        let moving = false;
+        ends.forEach((end, i) => {
+            // Critically damped spring: fast, with no bounce
+            const speed = (i === 1) === forward ? 27 : 19;
+            const gap = end.x - end.to;
+            const push = end.v + speed * gap;
+            const decay = Math.exp(-speed * dt);
+            end.x = end.to + (gap + push * dt) * decay;
+            end.v = (end.v - speed * push * dt) * decay;
+            if (Math.abs(end.x - end.to) < 0.1 && Math.abs(end.v) < 4) { end.x = end.to; end.v = 0; }
+            else moving = true;
+        });
+        paint();
+        raf = moving ? requestAnimationFrame(step) : 0;
+    }
+
+    return {
+        jump(start, end) {
+            cancelAnimationFrame(raf);
+            raf = 0;
+            [start, end].forEach((x, i) => Object.assign(ends[i], { x, v: 0, to: x }));
+            paint();
+        },
+        flow(start, end) {
+            ends[0].to = start;
+            ends[1].to = end;
+            if (raf) return;
+            last = performance.now();
+            raf = requestAnimationFrame(step);
+        }
+    };
+}
+
+/* Header tabs: a droplet leaves the active tab, flows to the tab under the mouse, and returns */
+function initNavLiquid() {
+    const menu = document.getElementById('nav-menu');
+    if (!menu || prefersReducedMotion || isLiteMode) return;
+    const drop = document.createElement('li');
+    drop.className = 'nav-drop';
+    drop.setAttribute('aria-hidden', 'true');
+    menu.appendChild(drop);
+
+    const pill = liquidPill((start, end, stretch) => {
+        drop.style.width = `${end - start}px`;
+        drop.style.transform = `translateX(${start}px) scaleY(${1 - Math.min(0.14, stretch * 0.16)})`;
+    });
+    const span = (link) => [link.offsetLeft, link.offsetLeft + link.offsetWidth];
+    const home = () => menu.querySelector('.nav-link.active');
+
+    menu.addEventListener('pointerover', (e) => {
+        const link = e.target.closest('.nav-link');
+        if (!link || e.pointerType !== 'mouse' || window.innerWidth < 769) return;
+        if (!drop.classList.contains('on')) pill.jump(...span(home() || link));
+        drop.classList.add('on');
+        pill.flow(...span(link));
+    });
+    menu.addEventListener('pointerleave', () => {
+        if (!drop.classList.contains('on')) return;
+        drop.classList.remove('on');
+        if (home()) pill.flow(...span(home()));
+    });
+}
+
+/* Photos can't be dragged out, and the right-click menu (open in new tab, save) is off on them.
+   This only deters casual copying. The logo keeps its menu because it is a link to the home page. */
+function protectPhotos() {
+    document.addEventListener('dragstart', (e) => {
+        if (e.target.closest?.('img') || e.target.querySelector?.('img')) e.preventDefault();
+    });
+    document.addEventListener('contextmenu', (e) => {
+        if (e.target.closest('img, .gallery-item, .lightbox-trigger') && !e.target.closest('.brand-logo')) e.preventDefault();
+    });
+}
 
 /* Phone bottom bar, WhatsApp-style tab switch: the tab being left is remembered on tap, and the
    next page fades its pill out in place while the new tab's pill grows in (style.css).
@@ -2234,9 +2328,7 @@ function initSiteSearch() {
     let debounce = null;
     let lastFocused = null;
     let sheetAnim = null;
-    let glowAnim = null;
-    let glowTop = 0;
-    let pointer = null; // last mouse position over the sheet
+    let pointer = null; // last mouse position, measured inside the scrolling list
 
     // Phone bottom bar: the middle Search tab opens and closes the same panel
     const bottomNav = document.querySelector('.bottom-nav');
@@ -2312,45 +2404,31 @@ function initSiteSearch() {
     // Arrow keys move through results, or through recent searches when the box is empty
     const navigable = () => list.querySelectorAll('.search-result, .search-history-item:not(.removing)');
 
-    /* One shared highlight flows to the active row like a droplet: it stretches across both rows,
-       then settles on the new one. It fades in on the spot when none was lit. */
+    /* One shared highlight flows between rows (liquidPill). It appears on the spot when none is showing. */
+    let glowTop = 0;
+    const glowPill = liquidPill((start, end, stretch) => {
+        glowTop = start;
+        glow.style.height = `${end - start}px`;
+        glow.style.transform = `translateY(${start}px) scaleX(${1 - Math.min(0.015, stretch * 0.03)})`;
+        lightGlow();
+    });
+
     function placeGlow() {
         const item = navigable()[active];
         if (!item) { glow.classList.remove('on'); return; }
         let top = 0;
         for (let el = item; el && el !== body; el = el.offsetParent) top += el.offsetTop;
-        const height = item.offsetHeight;
-        const rect = glow.getBoundingClientRect();
-        const from = { top: rect.top - body.getBoundingClientRect().top + body.scrollTop, height: rect.height };
-        const flows = glow.classList.contains('on') && top !== glowTop && !prefersReducedMotion && !isLiteMode;
-        glowTop = top;
-        glowAnim?.cancel();
-        glow.style.transform = `translateY(${top}px)`;
-        glow.style.height = `${height}px`;
+        const showing = getComputedStyle(glow).opacity > 0.1; // also true while it is still fading out
+        const move = showing && !prefersReducedMotion && !isLiteMode ? glowPill.flow : glowPill.jump;
+        move(top, top + item.offsetHeight);
         glow.classList.add('on');
-        lightGlow();
-        if (!flows) return;
-
-        const frame = (y, h, squeeze) => ({ transform: `translateY(${y}px) scaleX(${squeeze})`, height: `${h}px` });
-        const upper = Math.min(from.top, top);
-        const span = Math.max(from.top + from.height, top + height) - upper;
-        const frames = [frame(from.top, from.height, 1), frame(top, height, 1.008), frame(top, height, 1)];
-        frames[1].offset = 0.72;
-        // Far jumps (last row to first) glide without the stretch, which would cover the whole list
-        if (span < 340) frames.splice(1, 0, { ...frame(upper, span, 0.965), offset: 0.3 });
-        glowAnim = glow.animate(frames.map(f => ({ ...f, easing: 'cubic-bezier(0.33, 0, 0.2, 1)' })), { duration: 480 });
     }
 
-    /* The highlight leans slightly toward the mouse and carries a soft light under it */
+    /* Soft light inside the highlight, under the mouse */
     function lightGlow() {
         if (!pointer) return;
-        const box = body.getBoundingClientRect();
-        const x = pointer.x - box.left - glow.offsetLeft;
-        const y = pointer.y - box.top + body.scrollTop - glowTop;
-        const lean = (pos, size) => Math.max(-1, Math.min(1, (pos / size) * 2 - 1)) || 0;
-        glow.style.setProperty('--mx', `${x}px`);
-        glow.style.setProperty('--my', `${y}px`);
-        glow.style.translate = `${lean(x, glow.offsetWidth) * 3}px ${lean(y, glow.offsetHeight) * 2}px`;
+        glow.style.setProperty('--mx', `${pointer.x}px`);
+        glow.style.setProperty('--my', `${pointer.y - glowTop}px`);
     }
 
     function setActive(i, scroll = true) {
@@ -2364,6 +2442,13 @@ function initSiteSearch() {
         } else {
             input.removeAttribute('aria-activedescendant');
         }
+        placeGlow();
+    }
+
+    function clearActive() {
+        navigable().forEach(el => el.classList.remove('active'));
+        active = -1;
+        input.removeAttribute('aria-activedescendant');
         placeGlow();
     }
 
@@ -2440,12 +2525,6 @@ function initSiteSearch() {
             </li>`;
         });
         list.querySelectorAll('button.search-chip').forEach(chip => chip.addEventListener('click', () => runQuery(chip.textContent)));
-        list.querySelectorAll('.search-history-item').forEach(item => {
-            item.addEventListener('mousemove', () => {
-                const i = [...navigable()].indexOf(item);
-                if (i >= 0 && active !== i) setActive(i, false);
-            });
-        });
     }
 
     function renderSkeleton() {
@@ -2512,9 +2591,6 @@ function initSiteSearch() {
                 </li>`;
         });
         list.innerHTML = html;
-        list.querySelectorAll('.search-result').forEach((el, i) => {
-            el.addEventListener('mousemove', () => { if (active !== i) setActive(i, false); });
-        });
         setActive(0);
     }
 
@@ -2571,18 +2647,40 @@ function initSiteSearch() {
     input.addEventListener('input', runSearch);
     window.addEventListener('resize', placeGlow);
 
-    // Liquid light: the edge of the bar and sheet catches light near the mouse (style.css reads --mx / --my)
+    // The highlight follows the mouse and goes out once it is off the rows. The short wait lets it
+    // glide across the gap between two rows. Touch is ignored, so a tap leaves no highlight behind.
+    let clearTimer = null;
+    const clearSoon = () => { clearTimeout(clearTimer); clearTimer = setTimeout(clearActive, 90); };
+    sheet.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const i = [...navigable()].indexOf(e.target.closest('.search-result, .search-history-item'));
+        if (i < 0) { if (active >= 0) clearSoon(); return; }
+        clearTimeout(clearTimer);
+        if (active !== i) setActive(i, false);
+    });
+    sheet.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') clearSoon(); });
+
+    // Liquid light: the rim of the bar and sheet catches light near the mouse. The position is set on
+    // the rim itself, so moving the mouse never restyles the results.
     if (!prefersReducedMotion && !isLiteMode) {
-        [field, sheet].forEach(glass => glass.addEventListener('pointermove', (e) => {
-            if (e.pointerType !== 'mouse') return;
-            const box = glass.getBoundingClientRect();
-            glass.style.setProperty('--mx', `${e.clientX - box.left}px`);
-            glass.style.setProperty('--my', `${e.clientY - box.top}px`);
-            if (glass !== sheet) return;
-            pointer = { x: e.clientX, y: e.clientY };
-            lightGlow();
-        }));
-        sheet.addEventListener('pointerleave', () => { pointer = null; glow.style.translate = ''; });
+        [field, sheet].forEach(glass => {
+            const rim = document.createElement('span');
+            rim.className = 'search-rim';
+            glass.appendChild(rim);
+            glass.addEventListener('pointermove', (e) => {
+                if (e.pointerType !== 'mouse') return;
+                const box = glass.getBoundingClientRect();
+                const x = e.clientX - box.left;
+                const y = e.clientY - box.top;
+                if (glass === sheet) {
+                    pointer = { x: x - glow.offsetLeft, y: y + body.scrollTop };
+                    lightGlow();
+                }
+                rim.style.setProperty('--mx', `${x}px`);
+                rim.style.setProperty('--my', `${y}px`);
+            });
+        });
+        sheet.addEventListener('pointerleave', () => { pointer = null; });
     }
 
     list.addEventListener('click', (e) => {
@@ -2615,16 +2713,18 @@ function initSiteSearch() {
     });
 
     input.addEventListener('keydown', (e) => {
+        clearTimeout(clearTimer);
         const current = navigable()[active];
         if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
-        else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active < 0 ? -1 : active - 1); }
         else if (e.key === 'Enter') {
             if (current?.classList.contains('search-history-item')) {
                 e.preventDefault();
                 runQuery(current.dataset.query);
                 return;
             }
-            const link = current?.querySelector('a');
+            // Nothing highlighted (the mouse moved away): Enter still opens the top result
+            const link = (current || list.querySelector('.search-result'))?.querySelector('a');
             if (link) { e.preventDefault(); go(link); }
         } else if (e.key === 'Delete' && current?.classList.contains('search-history-item')) {
             e.preventDefault();
@@ -2991,7 +3091,8 @@ function initHeroNetwork() {
         if (!running) return;
         const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
         lastTs = ts;
-        drawFrame(dt);
+        // Rests while search is open: redrawing under the blurred glass would make search stutter
+        if (!document.body.classList.contains('search-open')) drawFrame(dt);
         rafId = requestAnimationFrame(loop);
     }
 
