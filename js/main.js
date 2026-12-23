@@ -646,32 +646,7 @@ function initSearchAndFilter() {
         });
     }
 
-    function applyCategoryOnly() {
-        let shown = 0;
-        filterableItems.forEach(item => {
-            const categories = (item.dataset.category || 'all').toLowerCase().split(/[\s,]+/).filter(Boolean);
-            const show = currentCategory === 'all' || categories.includes(currentCategory.toLowerCase());
-            const wasHidden = item.style.display === 'none';
-            const hadPendingReveal = item.classList.contains('reveal') && !item.classList.contains('is-visible');
-            item.style.display = show ? '' : 'none';
-            if (!show) return;
-            if ((wasHidden || hadPendingReveal) && !prefersReducedMotion && !isLiteMode) {
-                item.classList.remove('reveal', 'is-visible', 'filter-in');
-                item.style.removeProperty('--reveal-delay');
-                void item.offsetWidth;
-                item.style.setProperty('--i', String(shown));
-                item.classList.add('filter-in');
-            }
-            shown++;
-        });
-    }
-
     function filterItems() {
-        if (!searchInput) {
-            applyCategoryOnly();
-            return;
-        }
-
         const { predicates, textQuery } = extractDateFilters(currentSearchQuery);
         const tokens = queryTokens(textQuery);
         const hasQuery = tokens.length > 0 || predicates.length > 0;
@@ -815,10 +790,9 @@ function initSearchAndFilter() {
         });
     });
 
-    // gallery.html?event=event-esg-2026 opens with that event's pill selected (the "Event Photos" links on talk cards)
+    // Older shared links: gallery.html?event=event-esg-2026 is now gallery.html#event-esg-2026
     const requested = new URLSearchParams(location.search).get('event');
-    const requestedBtn = requested && [...categoryBtns].find(b => b.dataset.filter === requested);
-    if (requestedBtn) requestedBtn.click();
+    if (requested && document.getElementById(requested)) history.replaceState(null, '', `${location.pathname}#${requested}`);
 }
 
 /* ==========================================================================
@@ -879,7 +853,7 @@ function initLightbox() {
         btn.title = label;
     }
 
-    let series = [];   // gallery photos currently shown (respects the category filter)
+    let series = [];   // photos of the open album
     let current = -1;
     let switchTimer = null;
 
@@ -1265,6 +1239,11 @@ function initLightbox() {
         });
     });
 
+    document.querySelectorAll('.gallery-album').forEach(album => {
+        const items = album.querySelectorAll('.gallery-item');
+        if (items.length > 1) items[0].insertAdjacentHTML('beforeend', `<span class="album-count"><i class="fa-solid fa-images" aria-hidden="true"></i> ${items.length} photos</span>`);
+    });
+
     galleryItems.forEach(item => {
         // While a photo loads (or if it fails), its alt text is shown in its place; the photo fades in once ready
         const photo = item.querySelector('img');
@@ -1283,9 +1262,8 @@ function initLightbox() {
 
         item.addEventListener('click', () => {
             if (!item.querySelector('img')) return;
-            // Step through the photos currently shown (hidden by a category filter = skipped)
-            series = [...galleryItems].filter(el => el.querySelector('img') && el.style.display !== 'none');
-            if (!series.includes(item)) series = [item];
+            // Step through this talk's photos only
+            series = [...item.closest('.gallery-album').querySelectorAll('.gallery-item')].filter(el => el.querySelector('img'));
             current = series.indexOf(item);
             lightboxModal.classList.remove('is-poster');
             lightboxModal.classList.toggle('has-series', series.length > 1);
@@ -1655,7 +1633,7 @@ function initRevealOnScroll() {
         '.schedule-card',
         '.event-card',
         '.about-card',
-        '.gallery-item',
+        '.gallery-album',
         '.member-card',
         '.form-card',
         '.site-footer .footer-grid > *'
@@ -1679,7 +1657,7 @@ function initRevealOnScroll() {
     const initialGallery = [];
     targets.forEach(el => {
         if (el.style.display === 'none') return;
-        const isGallery = el.classList.contains('gallery-item');
+        const isGallery = el.classList.contains('gallery-album');
         if (el.getBoundingClientRect().top < fold) {
             if (isGallery) {
                 el.classList.add('reveal');
@@ -1706,7 +1684,7 @@ function initRevealOnScroll() {
                 observer.unobserve(el);
                 return;
             }
-            const step = el.classList.contains('gallery-item') ? 0.03 : 0.05;
+            const step = el.classList.contains('gallery-album') ? 0.03 : 0.05;
             revealItem(el, Math.min(batchIdx++, 4) * step);
             observer.unobserve(el);
         });
@@ -1778,8 +1756,10 @@ function assignSearchAnchors(doc) {
 function revealHashTarget(onLoad = false) {
     const id = decodeURIComponent(location.hash.slice(1));
     if (!id) return;
-    const target = document.getElementById(id);
-    if (!target) return;
+    const found = document.getElementById(id);
+    if (!found) return;
+    // A photo is shown through its album (it may not be one of the cover photos)
+    const target = found.closest('.gallery-album') || found;
 
     // Skip the scroll-reveal fade so the target is visible while it's highlighted
     target.classList.remove('reveal', 'is-visible');
@@ -1789,7 +1769,7 @@ function revealHashTarget(onLoad = false) {
         target.querySelector('.event-summary')?.setAttribute('aria-expanded', 'true');
     }
     // Glow a card, not a whole section (sections glow their main card, if they have one)
-    const glow = target.matches('.event-card, .member-card, .gallery-item')
+    const glow = target.matches('.event-card, .member-card, .gallery-album')
         ? target : target.querySelector('.featured-card, .about-card');
 
     // Reload / back-forward: the browser restores the scroll position itself, so don't jump or glow
